@@ -7,7 +7,7 @@ import {
 import ThemeSwitch from './ThemeSwitch'
 import './Calculator.css'
 
-const API = 'http://localhost:8000'
+const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
 const UNITS = { GHz: 1e9, MHz: 1e6, kHz: 1e3, Hz: 1 }
 
 const ANT_ICONS = {

@@ -61,6 +61,33 @@ for o in res.outputs:
     print(f"{o.label}: {o.value:.2f} {o.unit}")
 ```
 
+### Run the full app locally (React UI + API)
+
+```bash
+# terminal 1 — backend
+uvicorn api.main:app --reload          # http://127.0.0.1:8000
+
+# terminal 2 — frontend dev server
+cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
+```
+
+## Deploy (single service)
+
+The `Dockerfile` builds the React frontend and serves it from FastAPI, so the
+whole app runs as **one web service on one URL** (no CORS, no separate hosts).
+
+**Render (free tier):**
+1. Push this repo to GitHub.
+2. On [render.com](https://render.com) → **New → Blueprint** → pick the repo.
+   Render reads `render.yaml` and builds the `Dockerfile` automatically.
+3. Open the URL it gives you — that's the live app.
+
+The frontend talks to the API on the same origin in production. To point it at a
+different backend, set the `VITE_API_URL` build-time env var.
+
+> Free instances sleep after ~15 min idle; the first request then takes ~50 s to
+> wake. That's expected and fine for demos.
+
 ---
 
 ## Antenna types (MVP)

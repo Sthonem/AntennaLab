@@ -10,9 +10,11 @@ Docs: http://127.0.0.1:8000/docs
 from __future__ import annotations
 
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from engine import all_antennas, get, SUBSTRATES, BANDS
 from report import build_pdf, params_from
@@ -106,3 +108,11 @@ def response(name: str, inputs: dict):
     if r is None:
         raise HTTPException(status_code=404, detail="No frequency response for this antenna")
     return r
+
+
+# --- Serve the built React frontend (single-service deploy) ------------------
+# Mounted last so the API routes above take precedence. In local dev the
+# frontend runs on the Vite dev server, so this directory may not exist.
+_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _DIST.is_dir():
+    app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="frontend")
