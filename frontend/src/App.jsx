@@ -1,12 +1,31 @@
 import { useEffect, useState } from 'react'
+import {
+  Activity, Antenna, ArrowLeft, Check, CircuitBoard, Download, GitFork, Grip,
+  Info, Layers, Megaphone, OctagonAlert, Radio, RadioTower, RotateCcw, Ruler,
+  ShieldAlert, SlidersHorizontal, Tornado, TriangleAlert, Zap,
+} from 'lucide-react'
+import ThemeSwitch from './ThemeSwitch'
+import './Calculator.css'
 
 const API = 'http://localhost:8000'
 const UNITS = { GHz: 1e9, MHz: 1e6, kHz: 1e3, Hz: 1 }
 
+const ANT_ICONS = {
+  wavelength: Ruler,
+  dipole: Antenna,
+  monopole: Antenna,
+  microstrip_patch: RadioTower,
+  yagi_uda: GitFork,
+  helical: Tornado,
+  pyramidal_horn: Megaphone,
+  linear_array: Grip,
+}
+const FLAGSHIP = 'microstrip_patch'
+
 const SEV = {
-  CRITICAL: 'border-red-500/50 bg-red-500/10 text-red-300',
-  WARNING: 'border-amber-500/50 bg-amber-500/10 text-amber-300',
-  INFO: 'border-sky-500/50 bg-sky-500/10 text-sky-300',
+  CRITICAL: { c: 'var(--crit)', bg: 'var(--crit-soft)', bd: 'var(--crit-line)', Icon: OctagonAlert },
+  WARNING: { c: 'var(--warn)', bg: 'var(--warn-soft)', bd: 'var(--warn-line)', Icon: TriangleAlert },
+  INFO: { c: 'var(--info)', bg: 'var(--info-soft)', bd: 'var(--info-line)', Icon: Info },
 }
 
 function freqDisplay(hz) {
@@ -15,38 +34,65 @@ function freqDisplay(hz) {
   return [hz / 1e3, 'kHz']
 }
 
-function Geometry({ g }) {
+function fmt(v, unit) {
+  if (typeof v !== 'number' || Number.isNaN(v)) return String(v)
+  if (unit === '' && Number.isInteger(v)) return String(v)
+  if (Number.isInteger(v) && Math.abs(v) >= 100) return v.toLocaleString()
+  const n = Math.abs(v) >= 100 ? 2 : 3
+  return Number(v.toFixed(n)).toString()
+}
+
+function BrandMark({ size = 30 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="33" r="3.4" fill="var(--signal)" />
+      <rect x="22.7" y="20" width="2.6" height="14" rx="1.3" fill="var(--signal)" />
+      <path d="M14.8 23.2a13 13 0 0 1 18.4 0" stroke="var(--signal)" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M10.2 18.6a19.5 19.5 0 0 1 27.6 0" stroke="var(--signal)" strokeWidth="2.6" strokeLinecap="round" opacity="0.55" />
+      <path d="M5.6 14a26 26 0 0 1 36.8 0" stroke="var(--signal)" strokeWidth="2.6" strokeLinecap="round" opacity="0.25" />
+    </svg>
+  )
+}
+
+function GeometryPlot({ g }) {
   if (!g || !('W' in g)) return null
   const { W, L, gw, gl } = g
   const y0 = g.y0 || 0, feedW = g.feed_w || 0
-  const pad = 28, box = 300
+  const pad = 34, box = 300
   const scale = box / Math.max(gw, gl)
   const sgw = gw * scale, sgl = gl * scale, sw = W * scale, sl = L * scale
   const cx = pad + sgw / 2, cy = pad + sgl / 2
   const px = cx - sw / 2, py = cy - sl / 2
-  const sfw = feedW * scale, sy0 = y0 * scale
+  const sfw = Math.max(feedW * scale, 3), sy0 = y0 * scale
   const fx = cx - sfw / 2, ftop = py + sl - sy0, fbot = pad + sgl
   return (
-    <svg width={sgw + 2 * pad + 70} height={sgl + 2 * pad + 24} className="max-w-full">
-      <rect x={pad} y={pad} width={sgw} height={sgl} rx="3" fill="#16324f" stroke="#0d1b2a" strokeWidth="1.5" />
-      <rect x={px} y={py} width={sw} height={sl} rx="2" fill="#f5b301" stroke="#a67c00" strokeWidth="1.5" />
-      {sfw > 0 && (
+    <svg width={sgw + 2 * pad + 60} height={sgl + 2 * pad + 20} style={{ maxWidth: '100%' }}>
+      <defs>
+        <pattern id="gpgrid" width="14" height="14" patternUnits="userSpaceOnUse">
+          <path d="M14 0H0V14" fill="none" stroke="var(--grid)" strokeWidth="1" />
+        </pattern>
+      </defs>
+      <rect x={pad} y={pad} width={sgw} height={sgl} rx="4" fill="var(--bg-scope)" stroke="var(--line-1)" strokeWidth="1.5" />
+      <rect x={pad} y={pad} width={sgw} height={sgl} rx="4" fill="url(#gpgrid)" />
+      <rect x={px} y={py} width={sw} height={sl} rx="2" fill="var(--signal-soft)" stroke="var(--signal)" strokeWidth="2" />
+      {sy0 > 1 && (
         <>
-          <rect x={fx - sfw * 0.9} y={ftop} width={sfw * 0.9} height={sy0} fill="#16324f" />
-          <rect x={fx + sfw} y={ftop} width={sfw * 0.9} height={sy0} fill="#16324f" />
-          <rect x={fx} y={ftop} width={sfw} height={fbot - ftop} fill="#f5b301" stroke="#a67c00" />
-          <text x={fx + sfw + 6} y={ftop + sy0 / 2} fontSize="10" fill="#9aa">y₀ {y0.toFixed(1)} mm</text>
+          <rect x={fx - sfw} y={ftop} width={sfw} height={sy0} fill="var(--bg-scope)" />
+          <rect x={fx + sfw} y={ftop} width={sfw} height={sy0} fill="var(--bg-scope)" />
+          <rect x={fx} y={ftop} width={sfw} height={fbot - ftop} fill="var(--signal)" opacity="0.85" />
+          <text x={fx + sfw + 7} y={ftop + sy0 / 2} fontSize="10" fill="var(--fg-2)" fontFamily="var(--font-mono)">y₀ {y0.toFixed(1)}</text>
         </>
       )}
-      <text x={cx} y={py - 6} fontSize="12" textAnchor="middle" fill="#e8e8e8">W = {W.toFixed(2)} mm</text>
-      <text x={px - 8} y={cy} fontSize="12" textAnchor="middle" fill="#e8e8e8" transform={`rotate(-90 ${px - 8} ${cy})`}>L = {L.toFixed(2)} mm</text>
-      <text x={pad} y={pad + sgl + 16} fontSize="11" fill="#9aa">ground: {gw.toFixed(1)} × {gl.toFixed(1)} mm</text>
+      <text x={cx} y={py - 8} fontSize="11" textAnchor="middle" fill="var(--fg-0)" fontFamily="var(--font-mono)">W {W.toFixed(1)} mm</text>
+      <text x={px - 10} y={cy} fontSize="11" textAnchor="middle" fill="var(--fg-0)" fontFamily="var(--font-mono)" transform={`rotate(-90 ${px - 10} ${cy})`}>L {L.toFixed(1)} mm</text>
+      <text x={pad} y={pad + sgl + 15} fontSize="10" fill="var(--fg-2)" fontFamily="var(--font-mono)">ground {gw.toFixed(1)} × {gl.toFixed(1)} mm</text>
     </svg>
   )
 }
 
 function PolarPattern({ data }) {
-  const floor = -40, R = 120, cx = 150, cy = 150
+  if (!data) return null
+  const floor = -40, R = 116, cx = 140, cy = 140
   const pt = (a, lvl) => {
     const r = ((Math.max(lvl, floor) - floor) / -floor) * R
     const rad = (a * Math.PI) / 180
@@ -54,36 +100,77 @@ function PolarPattern({ data }) {
   }
   const path = data.angles_deg
     .map((a, i) => { const [x, y] = pt(a, data.level_db[i]); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}` })
-    .join(' ')
-  const rings = [-10, -20, -30].map((lvl) => ((lvl - floor) / -floor) * R)
+    .join(' ') + ' Z'
+  const rings = [-10, -20, -30].map((lvl) => ({ r: ((lvl - floor) / -floor) * R, lvl }))
   return (
-    <svg width={cx * 2} height={cy * 2} className="max-w-full">
-      <circle cx={cx} cy={cy} r={R} fill="none" stroke="#334155" />
-      {rings.map((rr, i) => <circle key={i} cx={cx} cy={cy} r={rr} fill="none" stroke="#1e293b" />)}
-      <line x1={cx} y1={cy - R} x2={cx} y2={cy + R} stroke="#1e293b" />
-      <line x1={cx - R} y1={cy} x2={cx + R} y2={cy} stroke="#1e293b" />
-      <path d={path} fill="rgba(245,179,1,0.25)" stroke="#f5b301" strokeWidth="1.5" />
-      <text x={cx} y={cy - R - 5} fontSize="9" fill="#64748b" textAnchor="middle">0°</text>
+    <svg width={cx * 2} height={cy * 2} style={{ maxWidth: '100%' }}>
+      <circle cx={cx} cy={cy} r={R} fill="var(--bg-scope)" stroke="var(--line-1)" />
+      {rings.map((rr, i) => (
+        <g key={i}>
+          <circle cx={cx} cy={cy} r={rr.r} fill="none" stroke="var(--grid)" />
+          <text x={cx + 3} y={cy - rr.r + 10} fontSize="8" fill="var(--fg-3)" fontFamily="var(--font-mono)">{rr.lvl}</text>
+        </g>
+      ))}
+      <line x1={cx} y1={cy - R} x2={cx} y2={cy + R} stroke="var(--grid)" />
+      <line x1={cx - R} y1={cy} x2={cx + R} y2={cy} stroke="var(--grid)" />
+      <path d={path} fill="var(--signal-soft)" stroke="var(--signal)" strokeWidth="2"
+        style={{ filter: 'drop-shadow(0 0 6px var(--signal-glow))' }} />
+      <text x={cx} y={cy - R - 6} fontSize="9" fill="var(--fg-2)" textAnchor="middle" fontFamily="var(--font-mono)">0°</text>
     </svg>
   )
 }
 
 function S11Chart({ data }) {
-  const W = 340, H = 190, padL = 38, padB = 26, padT = 10, padR = 12
+  if (!data) return null
+  const W = 360, H = 200, padL = 42, padB = 28, padT = 14, padR = 14
   const xs = data.freqs_ghz, ys = data.s11_db
   const xmin = Math.min(...xs), xmax = Math.max(...xs)
-  const ymin = Math.min(-30, Math.min(...ys)), ymax = 2
+  const ymin = Math.min(-35, Math.min(...ys)), ymax = 2
   const X = (v) => padL + ((v - xmin) / (xmax - xmin)) * (W - padL - padR)
   const Y = (v) => padT + ((ymax - v) / (ymax - ymin)) * (H - padT - padB)
-  const path = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(ys[i]).toFixed(1)}`).join(' ')
+  const line = xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(ys[i]).toFixed(1)}`).join(' ')
+  const area = `${line} L${X(xmax).toFixed(1)} ${Y(ymin).toFixed(1)} L${X(xmin).toFixed(1)} ${Y(ymin).toFixed(1)} Z`
+  const yticks = [0, -10, -20, -30]
   return (
-    <svg width={W} height={H} className="max-w-full">
-      <line x1={padL} y1={Y(-10)} x2={W - padR} y2={Y(-10)} stroke="#ef4444" strokeDasharray="4" />
-      <line x1={X(data.f0_ghz)} y1={padT} x2={X(data.f0_ghz)} y2={H - padB} stroke="#64748b" strokeDasharray="2" />
-      <path d={path} fill="none" stroke="#3b82f6" strokeWidth="2" />
-      <text x={W - padR} y={Y(-10) - 3} fontSize="8" fill="#ef4444" textAnchor="end">-10 dB</text>
-      <text x={W / 2} y={H - 2} fontSize="9" fill="#94a3b8" textAnchor="middle">Frequency (GHz)</text>
+    <svg width={W} height={H} style={{ maxWidth: '100%' }}>
+      <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} fill="var(--bg-scope)" stroke="var(--line-1)" />
+      {yticks.map((t) => (
+        <g key={t}>
+          <line x1={padL} y1={Y(t)} x2={W - padR} y2={Y(t)} stroke="var(--grid)" />
+          <text x={padL - 6} y={Y(t) + 3} fontSize="9" fill="var(--fg-3)" textAnchor="end" fontFamily="var(--font-mono)">{t}</text>
+        </g>
+      ))}
+      <line x1={padL} y1={Y(-10)} x2={W - padR} y2={Y(-10)} stroke="var(--crit)" strokeDasharray="4 3" opacity="0.7" />
+      <line x1={X(data.f0_ghz)} y1={padT} x2={X(data.f0_ghz)} y2={H - padB} stroke="var(--fg-2)" strokeDasharray="2 3" />
+      <path d={area} fill="var(--trace-soft)" />
+      <path d={line} fill="none" stroke="var(--trace)" strokeWidth="2.2"
+        style={{ filter: 'drop-shadow(0 0 5px var(--trace-line))' }} />
+      <text x={W - padR} y={Y(-10) - 4} fontSize="8" fill="var(--crit)" textAnchor="end" fontFamily="var(--font-mono)">−10 dB</text>
+      <text x={X(data.f0_ghz)} y={H - padB + 12} fontSize="8" fill="var(--fg-2)" textAnchor="middle" fontFamily="var(--font-mono)">f₀</text>
+      <text x={(W + padL) / 2} y={H - 4} fontSize="9" fill="var(--fg-2)" textAnchor="middle" fontFamily="var(--font-mono)">Frequency (GHz)</text>
     </svg>
+  )
+}
+
+function ReadoutGrid({ outputs }) {
+  return (
+    <div className="al-readouts">
+      {outputs.map((o, i) => {
+        const lower = o.label.toLowerCase()
+        const accent = i === 0
+          ? 'var(--signal)'
+          : (lower.includes('eff') || lower.includes('gain') || lower.includes('directiv'))
+            ? 'var(--trace)' : 'var(--fg-0)'
+        return (
+          <div className="al-readout" key={o.key}>
+            <div className="al-readout-lbl">{o.label}</div>
+            <div className="al-readout-val" style={{ color: accent }}>
+              {fmt(o.value, o.unit)}{o.unit && <span className="al-readout-u">{o.unit}</span>}
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -95,6 +182,8 @@ export default function App({ onHome }) {
   const [inputs, setInputs] = useState({})
   const [freqVal, setFreqVal] = useState(2.4)
   const [freqUnit, setFreqUnit] = useState('GHz')
+  const [activeBand, setActiveBand] = useState(null)
+  const [focus, setFocus] = useState(null)
   const [result, setResult] = useState(null)
   const [pattern, setPattern] = useState(null)
   const [response, setResponse] = useState(null)
@@ -108,7 +197,8 @@ export default function App({ onHome }) {
     ])
       .then(([a, m, b]) => {
         setAntennas(a); setMaterials(m); setBands(b)
-        if (a.length) initAntenna(a[0], m)
+        const flagship = a.find((x) => x.name === FLAGSHIP) || a[0]
+        if (flagship) initAntenna(flagship, m)
       })
       .catch(() => setErr(`Cannot reach the API at ${API}. Start it with: uvicorn api.main:app`))
   }, [])
@@ -123,7 +213,7 @@ export default function App({ onHome }) {
         ni._material_name = m?.name; ni.er = m?.er; ni.tan_d = m?.tan_d; ni.max_freq_ghz = m?.max_freq_ghz
       } else ni[f.key] = f.default
     }
-    setSel(a); setFreqVal(fv); setFreqUnit(fu); setInputs(ni)
+    setSel(a); setFreqVal(fv); setFreqUnit(fu); setInputs(ni); setActiveBand(null)
   }
 
   useEffect(() => {
@@ -135,8 +225,8 @@ export default function App({ onHome }) {
   }, [sel, inputs])
 
   const setField = (k, v) => setInputs((p) => ({ ...p, [k]: v }))
-  const setFreq = (v, u) => { setFreqVal(v); setFreqUnit(u); setField('frequency', v * UNITS[u]) }
-  const pickBand = (b) => { const [v, u] = freqDisplay(b.frequency_hz); setFreq(v, u) }
+  const setFreq = (v, u) => { setFreqVal(v); setFreqUnit(u); setField('frequency', v * UNITS[u]); setActiveBand(null) }
+  const pickBand = (b) => { const [v, u] = freqDisplay(b.frequency_hz); setFreqVal(v); setFreqUnit(u); setField('frequency', b.frequency_hz); setActiveBand(b.id) }
   const pickMaterial = (name) => {
     const m = materials.find((x) => x.name === name)
     setInputs((p) => ({ ...p, _material_name: name, er: m.er, tan_d: m.tan_d, max_freq_ghz: m.max_freq_ghz }))
@@ -153,56 +243,81 @@ export default function App({ onHome }) {
   }
 
   const material = materials.find((x) => x.name === inputs._material_name)
+  const hasMaterial = sel?.schema.some((f) => f.type === 'material')
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/60 px-6 py-4">
-        {onHome && (
-          <button onClick={onHome} className="mb-2 text-xs text-slate-400 transition hover:text-slate-200">← Back to home</button>
-        )}
-        <h1 className="text-2xl font-bold">📡 AntennaLab <span className="text-sm font-normal text-slate-400">· React</span></h1>
-        <p className="text-sm text-slate-400">Frequency-based RF antenna design assistant — analytical first-pass dimensions.</p>
-      </header>
-
-      {err && <div className="m-6 rounded-lg border border-red-500/50 bg-red-500/10 p-4 text-red-300">{err}</div>}
-
-      <div className="grid gap-6 p-6 lg:grid-cols-[220px_1fr_1.1fr]">
-        <aside className="space-y-5">
-          <div>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Antenna type</h2>
-            <div className="space-y-1">
-              {antennas.map((a) => (
-                <button key={a.name} onClick={() => initAntenna(a)}
-                  className={`block w-full rounded-md px-3 py-2 text-left text-sm transition ${sel?.name === a.name ? 'bg-amber-500 font-semibold text-slate-900' : 'bg-slate-800/60 hover:bg-slate-800'}`}>
-                  {a.label}
-                </button>
-              ))}
+    <div className="al-app">
+      <header className="al-header">
+        <div className="al-brand">
+          <div className="al-brand-link" onClick={onHome} role="button" title="Back to home">
+            <BrandMark />
+            <div>
+              <div className="al-word">Antenna<b>Lab</b></div>
+              <div className="al-tagline">RF antenna design assistant</div>
             </div>
           </div>
-          <div>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">⚡ Frequency preset</h2>
-            <select onChange={(e) => { const b = bands.find((x) => x.name === e.target.value); if (b) pickBand(b) }}
-              className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-sm">
-              <option>Manual</option>
-              {bands.map((b) => <option key={b.id}>{b.name}</option>)}
-            </select>
+        </div>
+        <div className="al-header-meta">
+          <span className="al-pill-static"><Zap size={13} /> engine · analytical</span>
+          <span className="al-pill-static"><Check size={13} color="var(--signal)" /> {antennas.length} types · {materials.length} substrates</span>
+          <ThemeSwitch />
+          {onHome && (
+            <button className="al-back" onClick={onHome}><ArrowLeft size={14} /> Home</button>
+          )}
+        </div>
+      </header>
+
+      {err && (
+        <div className="al-error">
+          <ShieldAlert size={16} color="var(--crit)" style={{ flex: 'none', marginTop: 1 }} />
+          <span>{err.split(':')[0]}. Start it with: <code>uvicorn api.main:app --reload</code></span>
+        </div>
+      )}
+
+      <div className="al-work">
+        <aside className="al-rail">
+          <div className="al-rail-group">
+            <div className="al-rail-head">Antenna type</div>
+            <div className="al-list">
+              {antennas.map((a) => {
+                const IconCmp = ANT_ICONS[a.name] || Radio
+                return (
+                  <button key={a.name} onClick={() => initAntenna(a)}
+                    className={'al-item' + (sel?.name === a.name ? ' sel' : '')}>
+                    <IconCmp size={17} />
+                    <span>{a.label}</span>
+                    {a.name === FLAGSHIP && <span className="al-flag">core</span>}
+                  </button>
+                )
+              })}
+            </div>
           </div>
+          {bands.length > 0 && (
+            <div className="al-rail-group">
+              <div className="al-rail-head"><Zap size={12} /> Frequency preset</div>
+              <div className="al-chips">
+                {bands.map((b) => (
+                  <button key={b.id} onClick={() => pickBand(b)}
+                    className={'al-chip' + (activeBand === b.id ? ' on' : '')}>{b.name}</button>
+                ))}
+              </div>
+            </div>
+          )}
         </aside>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-          <h2 className="mb-4 text-lg font-semibold">Parameters</h2>
-          <div className="space-y-4">
+        <section className="al-panel">
+          <div className="al-panel-head"><SlidersHorizontal size={16} /> Parameters</div>
+          <div className="al-fields">
             {sel?.schema.map((f) => {
               if (f.type === 'frequency')
                 return (
-                  <div key={f.key}>
-                    <label className="mb-1 block text-sm text-slate-300">{f.label}</label>
-                    <div className="flex gap-2">
+                  <div className="al-field" key={f.key}>
+                    <label>{f.label}</label>
+                    <div className={'al-input' + (focus === f.key ? ' focused' : '')}>
                       <input type="number" step="any" value={freqVal}
-                        onChange={(e) => setFreq(parseFloat(e.target.value) || 0, freqUnit)}
-                        className="flex-1 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm" />
-                      <select value={freqUnit} onChange={(e) => setFreq(freqVal, e.target.value)}
-                        className="rounded-md border border-slate-700 bg-slate-900 px-2 text-sm">
+                        onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
+                        onChange={(e) => setFreq(parseFloat(e.target.value) || 0, freqUnit)} />
+                      <select value={freqUnit} onChange={(e) => setFreq(freqVal, e.target.value)}>
                         {Object.keys(UNITS).map((u) => <option key={u}>{u}</option>)}
                       </select>
                     </div>
@@ -210,89 +325,98 @@ export default function App({ onHome }) {
                 )
               if (f.type === 'material')
                 return (
-                  <div key={f.key}>
-                    <label className="mb-1 block text-sm text-slate-300">{f.label}</label>
-                    <select value={inputs._material_name || ''} onChange={(e) => pickMaterial(e.target.value)}
-                      className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm">
-                      {materials.map((m) => <option key={m.id}>{m.name}</option>)}
-                    </select>
-                    {material && <p className="mt-1 text-xs text-slate-400">{material.manufacturer} · εr {material.er} · tanδ {material.tan_d} · ≤{material.max_freq_ghz} GHz</p>}
+                  <div className="al-field" key={f.key}>
+                    <label>{f.label}</label>
+                    <div className={'al-input select' + (focus === f.key ? ' focused' : '')}>
+                      <select value={inputs._material_name || ''} onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
+                        onChange={(e) => pickMaterial(e.target.value)}>
+                        {materials.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}
+                      </select>
+                      <Layers size={15} color="var(--fg-2)" />
+                    </div>
+                    {material && <p className="al-hint">{material.manufacturer} · εr {material.er} · tanδ {material.tan_d} · ≤{material.max_freq_ghz} GHz</p>}
                   </div>
                 )
               return (
-                <div key={f.key}>
-                  <label className="mb-1 block text-sm text-slate-300">{f.label}{f.unit ? ` (${f.unit})` : ''}</label>
-                  <input type="number" step="any" value={inputs[f.key] ?? f.default}
-                    onChange={(e) => setField(f.key, parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm" />
+                <div className="al-field" key={f.key}>
+                  <label>{f.label}{f.unit ? ` (${f.unit})` : ''}</label>
+                  <div className={'al-input' + (focus === f.key ? ' focused' : '')}>
+                    <input type="number" step="any" value={inputs[f.key] ?? f.default}
+                      onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
+                      onChange={(e) => setField(f.key, parseFloat(e.target.value) || 0)} />
+                    {f.unit && <span className="al-unit-tag">{f.unit}</span>}
+                  </div>
                 </div>
               )
             })}
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-5">
-          <h2 className="mb-4 text-lg font-semibold">Results</h2>
+        <div className="al-results">
           {result && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                {result.results.map((o) => (
-                  <div key={o.key} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                    <div className="text-xs text-slate-400">{o.label}</div>
-                    <div className="text-lg font-semibold">{Number.isInteger(o.value) ? o.value : o.value.toFixed(3)} {o.unit}</div>
-                  </div>
-                ))}
+              <div className="al-viz-card" style={{ padding: '16px 18px 18px' }}>
+                <div className="al-viz-head"><Ruler size={13} /> Design dimensions</div>
+                <ReadoutGrid outputs={result.results} />
               </div>
 
               {result.warnings?.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {result.warnings.map((n, i) => (
-                    <div key={i} className={`rounded-md border px-3 py-2 text-sm ${SEV[n.severity] || ''}`}>
-                      <span className="font-semibold">{n.severity}</span> — {n.message}
-                    </div>
-                  ))}
+                <div className="al-warns">
+                  {result.warnings.map((w, i) => {
+                    const s = SEV[w.severity] || SEV.INFO
+                    const SIcon = s.Icon
+                    return (
+                      <div className="al-warn" key={i} style={{ background: s.bg, borderColor: s.bd }}>
+                        <SIcon size={17} color={s.c} style={{ flex: 'none', marginTop: 1 }} />
+                        <div>
+                          <span className="al-warn-tag" style={{ color: s.c }}>{w.severity}</span>
+                          <span className="al-warn-msg">{w.message}</span>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
 
-              {result.geometry?.W && (
-                <div className="mt-4">
-                  <h3 className="mb-2 text-sm font-semibold text-slate-300">Geometry</h3>
-                  <Geometry g={result.geometry} />
-                </div>
-              )}
-
-              {pattern && (
-                <div className="mt-4">
-                  <h3 className="mb-2 text-sm font-semibold text-slate-300">Radiation pattern</h3>
-                  <p className="mb-1 text-xs text-slate-400">{pattern.plane}</p>
-                  <PolarPattern data={pattern} />
-                </div>
-              )}
-
-              {response && (
-                <div className="mt-4">
-                  <h3 className="mb-1 text-sm font-semibold text-slate-300">Return loss (S11)</h3>
-                  <div className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
-                    <span>Matched y₀ <b className="text-slate-200">{response.matched_inset_mm} mm</b></span>
-                    <span>BW <b className="text-slate-200">{response.bandwidth_mhz} MHz</b></span>
-                    <span>Frac. <b className="text-slate-200">{response.fractional_bw_pct}%</b></span>
+              <div className="al-viz">
+                {result.geometry?.W && (
+                  <div className="al-viz-card">
+                    <div className="al-viz-head"><CircuitBoard size={13} /> Geometry</div>
+                    <GeometryPlot g={result.geometry} />
                   </div>
-                  <p className="mb-1 text-[10px] text-slate-500">Inset optimised with scipy for a 50 Ω match.</p>
-                  <S11Chart data={response} />
-                </div>
-              )}
-
-              <div className="mt-4 rounded-md border border-sky-500/30 bg-sky-500/5 p-3 text-xs text-slate-300">
-                {result.disclaimer}
+                )}
+                {pattern && (
+                  <div className="al-viz-card">
+                    <div className="al-viz-head"><Radio size={13} /> Radiation pattern</div>
+                    <div className="al-viz-sub">{pattern.plane}</div>
+                    <PolarPattern data={pattern} />
+                  </div>
+                )}
+                {response && (
+                  <div className="al-viz-card wide">
+                    <div className="al-viz-head"><Activity size={13} /> Return loss · S11</div>
+                    <div className="al-s11-stats">
+                      <span className="al-s11-stat">Matched y₀<b>{response.matched_inset_mm} mm</b></span>
+                      <span className="al-s11-stat">Bandwidth<b>{response.bandwidth_mhz} MHz</b></span>
+                      <span className="al-s11-stat">Fractional<b>{response.fractional_bw_pct}%</b></span>
+                    </div>
+                    <S11Chart data={response} />
+                  </div>
+                )}
               </div>
 
-              <button onClick={downloadPdf}
-                className="mt-4 rounded-md bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-amber-400">
-                ⬇️ Download PDF report
-              </button>
+              <div className="al-disclaimer">
+                <ShieldAlert size={15} color="var(--info)" style={{ flex: 'none', marginTop: 1 }} />
+                <span>{result.disclaimer}</span>
+              </div>
+
+              <div className="al-actions">
+                <button className="al-btn primary" onClick={downloadPdf}><Download size={17} /> Download PDF report</button>
+                <button className="al-btn ghost" onClick={() => initAntenna(sel)}><RotateCcw size={16} /> Reset</button>
+              </div>
             </>
           )}
-        </section>
+        </div>
       </div>
     </div>
   )
