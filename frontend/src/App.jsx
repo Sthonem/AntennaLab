@@ -65,8 +65,10 @@ function GeometryPlot({ g }) {
   const px = cx - sw / 2, py = cy - sl / 2
   const sfw = Math.max(feedW * scale, 3), sy0 = y0 * scale
   const fx = cx - sfw / 2, ftop = py + sl - sy0, fbot = pad + sgl
+  const vbW = sgw + 2 * pad + 60, vbH = sgl + 2 * pad + 20
   return (
-    <svg width={sgw + 2 * pad + 60} height={sgl + 2 * pad + 20} style={{ maxWidth: '100%' }}>
+    <svg viewBox={`0 0 ${vbW} ${vbH}`} preserveAspectRatio="xMidYMid meet"
+      style={{ display: 'block', width: '100%', maxWidth: 560, height: 'auto', margin: '0 auto' }}>
       <defs>
         <pattern id="gpgrid" width="14" height="14" patternUnits="userSpaceOnUse">
           <path d="M14 0H0V14" fill="none" stroke="var(--grid)" strokeWidth="1" />
@@ -103,7 +105,8 @@ function PolarPattern({ data }) {
     .join(' ') + ' Z'
   const rings = [-10, -20, -30].map((lvl) => ({ r: ((lvl - floor) / -floor) * R, lvl }))
   return (
-    <svg width={cx * 2} height={cy * 2} style={{ maxWidth: '100%' }}>
+    <svg viewBox={`0 0 ${cx * 2} ${cy * 2}`} preserveAspectRatio="xMidYMid meet"
+      style={{ display: 'block', width: '100%', maxWidth: cx * 2, height: 'auto', margin: '0 auto' }}>
       <circle cx={cx} cy={cy} r={R} fill="var(--bg-scope)" stroke="var(--line-1)" />
       {rings.map((rr, i) => (
         <g key={i}>
@@ -132,7 +135,8 @@ function S11Chart({ data }) {
   const area = `${line} L${X(xmax).toFixed(1)} ${Y(ymin).toFixed(1)} L${X(xmin).toFixed(1)} ${Y(ymin).toFixed(1)} Z`
   const yticks = [0, -10, -20, -30]
   return (
-    <svg width={W} height={H} style={{ maxWidth: '100%' }}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet"
+      style={{ display: 'block', width: '100%', height: 'auto' }}>
       <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} fill="var(--bg-scope)" stroke="var(--line-1)" />
       {yticks.map((t) => (
         <g key={t}>
@@ -380,7 +384,7 @@ export default function App({ onHome }) {
 
               <div className="al-viz">
                 {result.geometry?.W && (
-                  <div className="al-viz-card">
+                  <div className="al-viz-card wide">
                     <div className="al-viz-head"><CircuitBoard size={13} /> Geometry</div>
                     <GeometryPlot g={result.geometry} />
                   </div>
