@@ -1,0 +1,16 @@
+{
+  "bands": [
+    { "id": "nfc_1356",  "name": "NFC / RFID HF (13.56 MHz)", "frequency_mhz": 13.56,   "note": "Near-field coil — patch/dipole models don't apply here" },
+    { "id": "lora_433",  "name": "LoRa / ISM 433 MHz (Asia)", "frequency_mhz": 433.0 },
+    { "id": "lora_868",  "name": "LoRa 868 MHz (EU)",         "frequency_mhz": 868.0 },
+    { "id": "ism_915",   "name": "LoRa / ISM 915 MHz (US)",   "frequency_mhz": 915.0 },
+    { "id": "gsm_900",   "name": "GSM 900",                   "frequency_mhz": 900.0 },
+    { "id": "gps_l1",    "name": "GPS L1",                    "frequency_mhz": 1575.42 },
+    { "id": "wifi_24",   "name": "Wi-Fi 2.4 GHz",             "frequency_mhz": 2450.0 },
+    { "id": "ble_245",   "name": "Bluetooth / BLE",           "frequency_mhz": 2450.0 },
+    { "id": "ng_n78",    "name": "5G n78 (3.5 GHz)",          "frequency_mhz": 3500.0 },
+    { "id": "wifi_5",    "name": "Wi-Fi 5 GHz",               "frequency_mhz": 5500.0 },
+    { "id": "wifi_58",   "name": "Wi-Fi / ISM 5.8 GHz",       "frequency_mhz": 5800.0 },
+    { "id": "wifi_6e",   "name": "Wi-Fi 6E (6 GHz)",          "frequency_mhz": 6500.0 }
+  ]
+}

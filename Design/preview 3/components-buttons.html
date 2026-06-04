@@ -1,0 +1,31 @@
+<!-- @dsCard group="Components" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  body{margin:0;background:var(--bg-1);padding:24px 26px;font-family:var(--font-sans);}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+  .row+.row{margin-top:14px;}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-sans);font-weight:600;font-size:14px;border-radius:var(--r-md);padding:10px 16px;border:1px solid transparent;cursor:pointer;}
+  .primary{background:var(--signal);color:var(--signal-ink);box-shadow:var(--glow-signal);}
+  .secondary{background:var(--bg-2);color:var(--fg-0);border-color:var(--line-1);}
+  .ghost{background:transparent;color:var(--fg-1);border-color:var(--line-1);}
+  .trace{background:var(--trace-soft);color:var(--trace);border-color:var(--trace-line);}
+  .disabled{background:var(--bg-2);color:var(--fg-3);border-color:var(--line-0);}
+  .btn i{width:17px;height:17px;}
+</style></head>
+<body>
+  <div class="ds-eyebrow" style="margin-bottom:14px">Buttons</div>
+  <div class="row">
+    <button class="btn primary"><i data-lucide="download"></i>Download PDF report</button>
+    <button class="btn secondary">Calculate</button>
+    <button class="btn ghost">Reset</button>
+  </div>
+  <div class="row">
+    <button class="btn trace"><i data-lucide="activity"></i>View S11</button>
+    <button class="btn disabled">Unavailable</button>
+  </div>
+  <script>lucide.createIcons();</script>
+</body></html>

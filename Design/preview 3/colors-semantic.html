@@ -1,0 +1,21 @@
+<!-- @dsCard group="Colors" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body{margin:0;background:var(--bg-0);padding:22px 26px;font-family:var(--font-mono);}
+  .row{display:flex;gap:12px;}
+  .chip{flex:1;border-radius:var(--r-md);padding:11px 12px;}
+  .tag{font-size:10px;font-weight:700;letter-spacing:.1em;}
+  .msg{font-size:10px;color:var(--fg-1);margin-top:6px;font-family:var(--font-sans);}
+  .eyebrow{margin-bottom:13px;}
+</style></head>
+<body>
+  <div class="ds-eyebrow eyebrow">Semantic · status &amp; severity</div>
+  <div class="row">
+    <div class="chip" style="background:var(--crit-soft);border:1px solid var(--crit-line)"><span class="tag" style="color:var(--crit)">CRITICAL</span><div class="msg">Electrically thick — surface waves likely.</div></div>
+    <div class="chip" style="background:var(--warn-soft);border:1px solid var(--warn-line)"><span class="tag" style="color:var(--warn)">WARNING</span><div class="msg">FR-4 above recommended 3 GHz.</div></div>
+    <div class="chip" style="background:var(--info-soft);border:1px solid var(--info-line)"><span class="tag" style="color:var(--info)">INFO</span><div class="msg">Yagi-Uda is an empirical design.</div></div>
+  </div>
+</body></html>

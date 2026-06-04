@@ -1,0 +1,10 @@
+[project]
+name = "antennalab"
+version = "0.1.0"
+description = "Frequency-based RF antenna design assistant (analytical, modular)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

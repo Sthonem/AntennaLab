@@ -1,0 +1,30 @@
+<!-- @dsCard group="Colors" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body{margin:0;background:var(--bg-scope);padding:20px 24px;font-family:var(--font-mono);}
+  svg{display:block;width:100%;height:128px;}
+  .legend{display:flex;gap:16px;margin-top:10px;}
+  .lg{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--fg-2);}
+  .ln{width:16px;height:3px;border-radius:2px;}
+</style></head>
+<body>
+  <div class="ds-eyebrow" style="margin-bottom:10px">Plot palette · categorical traces on scope-black</div>
+  <svg viewBox="0 0 640 128" preserveAspectRatio="none">
+    <g stroke="rgba(120,160,150,0.10)" stroke-width="1">
+      <line x1="0" y1="32" x2="640" y2="32"/><line x1="0" y1="64" x2="640" y2="64"/><line x1="0" y1="96" x2="640" y2="96"/>
+    </g>
+    <path d="M0 96 C120 30 200 30 320 70 S520 110 640 40" fill="none" stroke="var(--plot-1)" stroke-width="2.5"/>
+    <path d="M0 70 C140 110 260 50 360 64 S540 30 640 80" fill="none" stroke="var(--plot-2)" stroke-width="2"/>
+    <path d="M0 50 C160 60 280 100 380 84 S560 96 640 60" fill="none" stroke="var(--plot-3)" stroke-width="1.8" opacity=".8"/>
+    <path d="M0 110 C120 90 240 70 400 96 S520 60 640 100" fill="none" stroke="var(--plot-4)" stroke-width="1.8" opacity=".7"/>
+  </svg>
+  <div class="legend">
+    <span class="lg"><span class="ln" style="background:var(--plot-1)"></span>plot-1 mint</span>
+    <span class="lg"><span class="ln" style="background:var(--plot-2)"></span>plot-2 cyan</span>
+    <span class="lg"><span class="ln" style="background:var(--plot-3)"></span>plot-3 amber</span>
+    <span class="lg"><span class="ln" style="background:var(--plot-4)"></span>plot-4 violet</span>
+  </div>
+</body></html>

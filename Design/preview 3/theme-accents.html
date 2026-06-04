@@ -1,0 +1,24 @@
+<!-- @dsCard group="Colors" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body{margin:0;background:var(--bg-0);display:flex;gap:14px;padding:20px 24px;font-family:var(--font-mono);}
+  .opt{flex:1;background:var(--bg-1);border:1px solid var(--line-0);border-radius:var(--r-md);padding:15px 16px;box-shadow:var(--shadow-inset);}
+  .opt .tag{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--fg-1);margin-bottom:14px;}
+  .dot{width:14px;height:14px;border-radius:50%;}
+  .row{display:flex;align-items:center;gap:10px;}
+  .btn{background:var(--signal);color:var(--signal-ink);font-family:var(--font-display);font-weight:600;font-size:12px;border-radius:var(--r-sm);padding:7px 13px;}
+  .val{font-size:18px;font-weight:600;color:var(--signal);}
+</style></head>
+<body>
+  <div class="opt">
+    <div class="tag"><span class="dot" style="background:#34e6a0"></span> Mint — default signal</div>
+    <div class="row"><span class="btn">Calculate</span><span class="val">−24.6 dB</span></div>
+  </div>
+  <div class="opt" data-accent="amber">
+    <div class="tag"><span class="dot" style="background:#f5b301"></span> Amber — v1 nod</div>
+    <div class="row"><span class="btn">Calculate</span><span class="val">−24.6 dB</span></div>
+  </div>
+</body></html>

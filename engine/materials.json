@@ -1,0 +1,94 @@
+{
+  "substrates": [
+    {
+      "id": "fr4_generic",
+      "name": "FR-4 (Standard)",
+      "manufacturer": "Generic",
+      "dielectric_constant": 4.4,
+      "loss_tangent": 0.02,
+      "recommended_max_freq_ghz": 3.0,
+      "standard_thicknesses_mm": [0.51, 0.8, 1.6],
+      "note": "Cheap PCB; lossy above ~3 GHz"
+    },
+    {
+      "id": "rogers_rt5880",
+      "name": "Rogers RT/duroid 5880",
+      "manufacturer": "Rogers Corporation",
+      "dielectric_constant": 2.2,
+      "loss_tangent": 0.0009,
+      "recommended_max_freq_ghz": 40.0,
+      "standard_thicknesses_mm": [0.254, 0.508, 0.787],
+      "note": "PTFE/glass; very low loss, mmWave"
+    },
+    {
+      "id": "rogers_ro4350b",
+      "name": "Rogers RO4350B",
+      "manufacturer": "Rogers Corporation",
+      "dielectric_constant": 3.48,
+      "loss_tangent": 0.0037,
+      "recommended_max_freq_ghz": 20.0,
+      "standard_thicknesses_mm": [0.168, 0.254, 0.508, 0.762, 1.524],
+      "note": "Low-loss, FR-4-like cost; WiFi 6E/7, base stations"
+    },
+    {
+      "id": "rogers_ro3003",
+      "name": "Rogers RO3003",
+      "manufacturer": "Rogers Corporation",
+      "dielectric_constant": 3.0,
+      "loss_tangent": 0.001,
+      "recommended_max_freq_ghz": 30.0,
+      "standard_thicknesses_mm": [0.254, 0.508, 0.762, 1.524],
+      "note": "Ceramic-PTFE; stable, automotive radar"
+    },
+    {
+      "id": "taconic_rf35",
+      "name": "Taconic RF-35",
+      "manufacturer": "Taconic",
+      "dielectric_constant": 3.5,
+      "loss_tangent": 0.0019,
+      "recommended_max_freq_ghz": 20.0,
+      "standard_thicknesses_mm": [0.254, 0.508, 0.762, 1.524],
+      "note": "Ku-band RF, power amps, high stability"
+    },
+    {
+      "id": "taconic_tly5",
+      "name": "Taconic TLY-5",
+      "manufacturer": "Taconic",
+      "dielectric_constant": 2.2,
+      "loss_tangent": 0.0009,
+      "recommended_max_freq_ghz": 30.0,
+      "standard_thicknesses_mm": [0.127, 0.254, 0.508, 0.787],
+      "note": "PTFE/glass; low loss"
+    },
+    {
+      "id": "arlon_isoclad",
+      "name": "Arlon IsoClad 917",
+      "manufacturer": "Arlon",
+      "dielectric_constant": 2.33,
+      "loss_tangent": 0.0013,
+      "recommended_max_freq_ghz": 20.0,
+      "standard_thicknesses_mm": [0.254, 0.508, 0.762, 1.524],
+      "note": "Military/aerospace radar"
+    },
+    {
+      "id": "alumina",
+      "name": "Alumina (Al2O3)",
+      "manufacturer": "Generic ceramic",
+      "dielectric_constant": 9.8,
+      "loss_tangent": 0.0001,
+      "recommended_max_freq_ghz": 30.0,
+      "standard_thicknesses_mm": [0.254, 0.635, 1.0],
+      "note": "High εr, narrow bandwidth; MMIC"
+    },
+    {
+      "id": "air",
+      "name": "Air",
+      "manufacturer": "Reference",
+      "dielectric_constant": 1.0006,
+      "loss_tangent": 0.0,
+      "recommended_max_freq_ghz": 100.0,
+      "standard_thicknesses_mm": [],
+      "note": "Reference / suspended substrate"
+    }
+  ]
+}

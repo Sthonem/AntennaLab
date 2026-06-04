@@ -1,0 +1,24 @@
+<!-- @dsCard group="Components" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../colors_and_type.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  body{margin:0;background:var(--bg-1);padding:22px 26px;font-family:var(--font-sans);}
+  .list{display:flex;flex-direction:column;gap:7px;max-width:280px;}
+  .item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-md);font-size:14px;border:1px solid transparent;cursor:pointer;background:var(--bg-2);color:var(--fg-1);}
+  .item i{width:17px;height:17px;}
+  .item.sel{background:var(--signal-soft);border-color:var(--signal-line);color:var(--signal);font-weight:600;box-shadow:var(--glow-signal);}
+  .item.hover{background:var(--bg-3);color:var(--fg-0);}
+</style></head>
+<body>
+  <div class="ds-eyebrow" style="margin-bottom:13px">Antenna picker · list rows</div>
+  <div class="list">
+    <div class="item sel"><i data-lucide="radio-tower"></i>Microstrip patch</div>
+    <div class="item hover"><i data-lucide="antenna"></i>Half-wave dipole</div>
+    <div class="item"><i data-lucide="git-fork"></i>Yagi-Uda array</div>
+    <div class="item"><i data-lucide="tornado"></i>Helical</div>
+  </div>
+  <script>lucide.createIcons();</script>
+</body></html>
