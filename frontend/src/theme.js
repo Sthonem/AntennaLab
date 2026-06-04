@@ -5,7 +5,7 @@ const KA = 'al-accent'
 
 function read() {
   return {
-    theme: localStorage.getItem(KT) || 'dark',
+    theme: localStorage.getItem(KT) || 'light',
     accent: localStorage.getItem(KA) || 'mint',
   }
 }
