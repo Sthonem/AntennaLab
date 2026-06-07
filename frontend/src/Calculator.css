@@ -195,6 +195,14 @@
 
 .al-btn.sm { padding: 7px 12px; font-size: 13px; margin-left: auto; }
 .al-btn.ghost.ok { color: var(--signal); border-color: var(--signal-line); background: var(--signal-soft); }
+.al-btn.err { color: var(--warn); border-color: var(--warn-line); background: var(--warn-soft); }
+.al-btn:disabled { opacity: 0.7; cursor: progress; }
+
+/* Sensitivity legend dot (inline with stat row) */
+.al-legend-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 6px; vertical-align: baseline;
+}
 
 /* Icon-only button */
 .al-icon-btn {

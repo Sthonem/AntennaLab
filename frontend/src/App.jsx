@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Activity, Antenna, ArrowLeft, BookOpen, Check, CircuitBoard, Code, Download,
-  ExternalLink, GitFork, Grip, Info, Layers, Link2, Loader2, Megaphone,
-  OctagonAlert, Radio, RadioTower, RefreshCw, RotateCcw, Ruler, ShieldAlert,
-  SlidersHorizontal, Tornado, TriangleAlert, X, Zap,
+  Activity, Antenna, ArrowLeft, BookOpen, Check, CircuitBoard, Code, Crosshair,
+  Download, ExternalLink, FileBox, FileCode2, GitFork, Grip, Info, Layers, Link2,
+  Loader2, Megaphone, OctagonAlert, Radio, RadioTower, RefreshCw, RotateCcw, Ruler,
+  ShieldAlert, SlidersHorizontal, Tornado, TriangleAlert, X, Zap,
 } from 'lucide-react'
 import ThemeSwitch from './ThemeSwitch'
 import './Calculator.css'
@@ -188,6 +188,52 @@ function S11Chart({ data }) {
   )
 }
 
+function SensitivityChart({ data }) {
+  if (!data) return null
+  const W = 360, H = 214, padL = 50, padB = 36, padT = 14, padR = 14
+  const erDev = data.er_sweep.map((x) => (x / data.er_nominal - 1) * 100)
+  const hDev = data.h_sweep_mm.map((x) => (x / data.h_nominal_mm - 1) * 100)
+  const allY = [...data.er_fres_ghz, ...data.h_fres_ghz]
+  let lo = Math.min(...allY), hi = Math.max(...allY)
+  const pad = (hi - lo) * 0.15 || 0.02
+  lo -= pad; hi += pad
+  const X = (v) => padL + ((v + 10) / 20) * (W - padL - padR)
+  const Y = (v) => padT + ((hi - v) / (hi - lo)) * (H - padT - padB)
+  const mkLine = (xs, ys) => xs.map((x, i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(ys[i]).toFixed(1)}`).join(' ')
+  const erPath = mkLine(erDev, data.er_fres_ghz)
+  const hPath = mkLine(hDev, data.h_fres_ghz)
+  const xticks = [-10, -5, 0, 5, 10]
+  const yticks = [0, 1, 2, 3].map((i) => lo + ((hi - lo) * i) / 3)
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img"
+      aria-label="Resonant frequency sensitivity to substrate tolerance"
+      style={{ display: 'block', width: '100%', height: 'auto' }}>
+      <rect x={padL} y={padT} width={W - padL - padR} height={H - padT - padB} fill="var(--bg-scope)" stroke="var(--line-1)" />
+      {yticks.map((t, i) => (
+        <g key={i}>
+          <line x1={padL} y1={Y(t)} x2={W - padR} y2={Y(t)} stroke="var(--grid)" />
+          <text x={padL - 6} y={Y(t) + 3} fontSize="8.5" fill="var(--fg-3)" textAnchor="end" fontFamily="var(--font-mono)">{t.toFixed(3)}</text>
+        </g>
+      ))}
+      {xticks.map((t) => (
+        <g key={t}>
+          <line x1={X(t)} y1={padT} x2={X(t)} y2={H - padB} stroke={t === 0 ? 'var(--fg-2)' : 'var(--grid)'} strokeDasharray={t === 0 ? '2 3' : undefined} />
+          <text x={X(t)} y={H - padB + 12} fontSize="8.5" fill="var(--fg-3)" textAnchor="middle" fontFamily="var(--font-mono)">{t > 0 ? `+${t}` : t}%</text>
+        </g>
+      ))}
+      <line x1={padL} y1={Y(data.f0_ghz)} x2={W - padR} y2={Y(data.f0_ghz)} stroke="var(--fg-2)" strokeDasharray="2 3" opacity="0.6" />
+      <path d={hPath} fill="none" stroke="var(--trace)" strokeWidth="2"
+        style={{ filter: 'drop-shadow(0 0 4px var(--trace-line))' }} />
+      <path d={erPath} fill="none" stroke="var(--signal)" strokeWidth="2.2"
+        style={{ filter: 'drop-shadow(0 0 5px var(--signal-glow))' }} />
+      <circle cx={X(0)} cy={Y(data.f0_ghz)} r="3" fill="var(--fg-0)" />
+      <text x={(W + padL) / 2} y={H - 4} fontSize="9" fill="var(--fg-2)" textAnchor="middle" fontFamily="var(--font-mono)">Tolerance deviation</text>
+      <text x={padL - 38} y={padT + (H - padT - padB) / 2} fontSize="9" fill="var(--fg-2)" textAnchor="middle" fontFamily="var(--font-mono)"
+        transform={`rotate(-90 ${padL - 38} ${padT + (H - padT - padB) / 2})`}>f₀ (GHz)</text>
+    </svg>
+  )
+}
+
 function ReadoutGrid({ outputs }) {
   return (
     <div className="al-readouts">
@@ -246,6 +292,33 @@ function CopyLink() {
       aria-label="Copy a shareable link to this design"
     >
       {copied ? <Check size={16} /> : <Link2 size={16} />} {copied ? 'Link copied' : 'Copy link'}
+    </button>
+  )
+}
+
+function DownloadButton({ icon: Icon, label, onRun, primary = false }) {
+  const [state, setState] = useState('idle') // idle | loading | error
+  const run = async () => {
+    if (state === 'loading') return
+    setState('loading')
+    try {
+      await onRun()
+      setState('idle')
+    } catch {
+      setState('error')
+      setTimeout(() => setState('idle'), 2600)
+    }
+  }
+  const Cmp = state === 'loading' ? Loader2 : state === 'error' ? TriangleAlert : Icon
+  return (
+    <button
+      className={'al-btn ' + (primary ? 'primary' : 'ghost') + (state === 'error' ? ' err' : '')}
+      onClick={run}
+      disabled={state === 'loading'}
+      aria-label={state === 'error' ? `${label} — unavailable` : label}
+    >
+      <Cmp size={16} className={state === 'loading' ? 'al-spin' : undefined} aria-hidden="true" />
+      {state === 'error' ? 'Unavailable' : label}
     </button>
   )
 }
@@ -326,6 +399,7 @@ export default function App({ onHome }) {
   const [result, setResult] = useState(null)
   const [pattern, setPattern] = useState(null)
   const [response, setResponse] = useState(null)
+  const [sensitivity, setSensitivity] = useState(null)
   const [err, setErr] = useState(null)
 
   const [loadingMeta, setLoadingMeta] = useState(true)
@@ -393,6 +467,7 @@ export default function App({ onHome }) {
       .finally(() => { if (!cancelled) setCalcPending(false) })
     fetch(`${API}/pattern/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then((d) => !cancelled && setPattern(d)).catch(() => !cancelled && setPattern(null))
     fetch(`${API}/response/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then((d) => !cancelled && setResponse(d)).catch(() => !cancelled && setResponse(null))
+    fetch(`${API}/sensitivity/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then((d) => !cancelled && setSensitivity(d)).catch(() => !cancelled && setSensitivity(null))
     return () => { cancelled = true }
   }, [sel, inputs, reloadKey])
 
@@ -431,15 +506,22 @@ export default function App({ onHome }) {
     setInputs((p) => ({ ...p, _material_name: name, er: m.er, tan_d: m.tan_d, max_freq_ghz: m.max_freq_ghz }))
   }
 
-  async function downloadPdf() {
-    const res = await fetch(`${API}/report/${sel.name}`, {
+  async function downloadBlob(path, filename) {
+    const res = await fetch(`${API}/${path}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inputs),
     })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const url = URL.createObjectURL(await res.blob())
     const a = document.createElement('a')
-    a.href = url; a.download = `${sel.name}_report.pdf`; a.click()
+    a.href = url; a.download = filename; a.click()
     URL.revokeObjectURL(url)
   }
+
+  const freqSlug = `${freqVal}${freqUnit}`
+  const downloadPdf = () => downloadBlob(`report/${sel.name}`, `${sel.name}_report.pdf`)
+  const downloadDxf = () => downloadBlob(`export/${sel.name}/dxf`, `${sel.name}_${freqSlug}.dxf`)
+  const downloadOpenems = () => downloadBlob(`export/${sel.name}/openems`, `${sel.name}_${freqSlug}_openems.py`)
+  const canExport = !!result?.geometry?.W
 
   const material = materials.find((x) => x.name === inputs._material_name)
   const hasMaterial = sel?.schema.some((f) => f.type === 'material')
@@ -621,6 +703,20 @@ export default function App({ onHome }) {
                     <S11Chart data={response} />
                   </div>
                 )}
+                {sensitivity && (
+                  <div className="al-viz-card wide">
+                    <div className="al-viz-head"><Crosshair size={13} /> Tolerance · f₀ sensitivity</div>
+                    <div className="al-s11-stats">
+                      <span className="al-s11-stat">
+                        <span className="al-legend-dot" style={{ background: 'var(--signal)' }} />εr<b>{sensitivity.mhz_per_0p1_er} MHz / +0.1</b>
+                      </span>
+                      <span className="al-s11-stat">
+                        <span className="al-legend-dot" style={{ background: 'var(--trace)' }} />h<b>{sensitivity.mhz_per_0p1mm_h} MHz / +0.1 mm</b>
+                      </span>
+                    </div>
+                    <SensitivityChart data={sensitivity} />
+                  </div>
+                )}
               </div>
 
               <div className="al-disclaimer">
@@ -629,7 +725,13 @@ export default function App({ onHome }) {
               </div>
 
               <div className="al-actions">
-                <button className="al-btn primary" onClick={downloadPdf}><Download size={17} /> Download PDF report</button>
+                <DownloadButton icon={Download} label="Download PDF report" onRun={downloadPdf} primary />
+                {canExport && (
+                  <>
+                    <DownloadButton icon={FileBox} label="Download DXF" onRun={downloadDxf} />
+                    <DownloadButton icon={FileCode2} label="Download openEMS" onRun={downloadOpenems} />
+                  </>
+                )}
                 <CopyLink />
                 <button className="al-btn ghost" onClick={() => initAntenna(sel)}><RotateCcw size={16} /> Reset</button>
               </div>
