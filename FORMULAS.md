@@ -224,6 +224,19 @@ return 8 * math.exp(A) / (math.exp(2 * A) - 2)
 > ⚠️ **Audit note:** the `(εr-1)/(εr+1)` grouping in `A` is parenthesised on
 > purpose — `(er-1)/er + 1` (a common bug) gives a wrong line width.
 
+**6.4 Radiation efficiency** — radiation / conductor / dielectric Q split (copper σ = 5.8e7 S/m):
+
+$$Q_c = h\sqrt{\pi f \mu_0 \sigma}, \quad \frac{1}{Q_d}=\tan\delta, \quad Q_{rad}=\frac{c\sqrt{\epsilon_{eff}}}{4fh}, \quad e=\frac{Q_{loss}}{Q_{loss}+Q_{rad}}$$
+
+FR-4 ≈ 55 %, low-loss PTFE ≈ 99 %. → `_patch_efficiency` in [microstrip_patch.py](engine/calculators/microstrip_patch.py).
+
+**6.5 Tolerance sweep** — fix the design at f₀ (constant W, L), perturb εr and h, recompute
+`f_res = c / (2√εeff·(L+2ΔL))`. Reported as MHz shift per +0.1 εr and per +0.1 mm h
+(`MicrostripPatch.sensitivity`, API `/sensitivity/{name}`).
+
+**Exports** — `/export/{name}/dxf` (KiCad/CAD via ezdxf) and `/export/{name}/openems`
+(a runnable FDTD script). See [export.py](export.py).
+
 → [microstrip_patch.py](engine/calculators/microstrip_patch.py) · Source: [Balanis §14](#ref-balanis) (6.1–6.2), [Pozar-ME](#ref-pozar-me) (6.3)
 
 ---
