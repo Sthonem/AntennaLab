@@ -1,14 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Activity, Antenna, ArrowLeft, Check, CircuitBoard, Download, GitFork, Grip,
-  Info, Layers, Megaphone, OctagonAlert, Radio, RadioTower, RotateCcw, Ruler,
-  ShieldAlert, SlidersHorizontal, Tornado, TriangleAlert, Zap,
+  Activity, Antenna, ArrowLeft, BookOpen, Check, CircuitBoard, Code, Download,
+  ExternalLink, GitFork, Grip, Info, Layers, Link2, Loader2, Megaphone,
+  OctagonAlert, Radio, RadioTower, RefreshCw, RotateCcw, Ruler, ShieldAlert,
+  SlidersHorizontal, Tornado, TriangleAlert, X, Zap,
 } from 'lucide-react'
 import ThemeSwitch from './ThemeSwitch'
 import './Calculator.css'
 
 const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '')
 const UNITS = { GHz: 1e9, MHz: 1e6, kHz: 1e3, Hz: 1 }
+const REPO_URL = 'https://github.com/Sthonem/AntennaLab'
+const FORMULAS_URL = 'https://github.com/Sthonem/AntennaLab/blob/main/FORMULAS.md'
+
+const ROUTE_BASE = '/app'
+
+function parseHashParams() {
+  const hash = window.location.hash.replace(/^#/, '')
+  const qi = hash.indexOf('?')
+  if (qi === -1) return {}
+  try {
+    return Object.fromEntries(new URLSearchParams(hash.slice(qi + 1)))
+  } catch {
+    return {}
+  }
+}
+
+// Retry a request a few times with backoff — survives Render free-tier cold starts.
+async function fetchRetry(url, opts, tries = 4) {
+  let lastErr
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, opts)
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      return r
+    } catch (e) {
+      lastErr = e
+      if (i < tries - 1) await new Promise((res) => setTimeout(res, 1800 * (i + 1)))
+    }
+  }
+  throw lastErr
+}
 
 const ANT_ICONS = {
   wavelength: Ruler,
@@ -178,6 +210,109 @@ function ReadoutGrid({ outputs }) {
   )
 }
 
+function WakingState({ compact = false }) {
+  return (
+    <div className={'al-waking' + (compact ? ' compact' : '')} role="status" aria-live="polite">
+      <Loader2 size={compact ? 18 : 22} className="al-spin" aria-hidden="true" />
+      <div>
+        <div className="al-waking-t">Waking up the engine…</div>
+        <div className="al-waking-s">Free tier — the first request can take up to ~50&nbsp;s. Hang tight.</div>
+      </div>
+    </div>
+  )
+}
+
+function CopyLink() {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+    } catch {
+      // Fallback for browsers/contexts without clipboard API.
+      const ta = document.createElement('textarea')
+      ta.value = window.location.href
+      document.body.appendChild(ta)
+      ta.select()
+      try { document.execCommand('copy') } catch { /* ignore */ }
+      document.body.removeChild(ta)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1800)
+  }
+  return (
+    <button
+      className={'al-btn ghost' + (copied ? ' ok' : '')}
+      onClick={copy}
+      aria-label="Copy a shareable link to this design"
+    >
+      {copied ? <Check size={16} /> : <Link2 size={16} />} {copied ? 'Link copied' : 'Copy link'}
+    </button>
+  )
+}
+
+function AboutPanel({ onClose }) {
+  const closeRef = useRef(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="al-modal-overlay" onClick={onClose}>
+      <div
+        className="al-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="al-about-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="al-modal-head">
+          <div className="al-modal-title" id="al-about-title"><BrandMark size={26} /> About AntennaLab</div>
+          <button className="al-icon-btn" onClick={onClose} aria-label="Close about panel" ref={closeRef}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="al-modal-body">
+          <p>
+            <b>AntennaLab</b> is an analytical RF antenna design assistant. Enter a target
+            frequency, pick a substrate and an antenna type, and it returns first-pass
+            theoretical dimensions — geometry, radiation pattern and an S11 return-loss
+            sweep — computed live from accepted closed-form formulas.
+          </p>
+
+          <div className="al-disclaimer" style={{ margin: '4px 0' }}>
+            <ShieldAlert size={15} color="var(--info)" style={{ flex: 'none', marginTop: 1 }} />
+            <span>
+              These are <b>initial analytical dimensions</b>, not final designs. Always verify
+              performance with full-wave EM simulation (HFSS / CST / openEMS) or measurement
+              before fabrication.
+            </span>
+          </div>
+
+          <div className="al-about-note">
+            <Check size={15} color="var(--signal)" style={{ flex: 'none', marginTop: 1 }} />
+            <span>
+              <b>Validation:</b> the microstrip-patch engine reproduces the worked example from
+              Balanis, <i>Antenna Theory</i> (Ch. 14) — transmission-line model with fringing
+              ΔL and inset-feed matching.
+            </span>
+          </div>
+
+          <div className="al-about-links">
+            <a className="al-btn ghost" href={REPO_URL} target="_blank" rel="noreferrer">
+              <Code size={16} /> GitHub repo <ExternalLink size={13} />
+            </a>
+            <a className="al-btn ghost" href={FORMULAS_URL} target="_blank" rel="noreferrer">
+              <BookOpen size={16} /> FORMULAS.md <ExternalLink size={13} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function App({ onHome }) {
   const [antennas, setAntennas] = useState([])
   const [materials, setMaterials] = useState([])
@@ -193,40 +328,100 @@ export default function App({ onHome }) {
   const [response, setResponse] = useState(null)
   const [err, setErr] = useState(null)
 
-  useEffect(() => {
+  const [loadingMeta, setLoadingMeta] = useState(true)
+  const [calcPending, setCalcPending] = useState(false)
+  const [slowPending, setSlowPending] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const restoredRef = useRef(false)
+
+  // ---- Initial metadata load (cold-start tolerant) -----------------------
+  function loadMeta() {
+    setLoadingMeta(true)
+    setErr(null)
     Promise.all([
-      fetch(`${API}/antennas`).then((r) => r.json()),
-      fetch(`${API}/materials`).then((r) => r.json()),
-      fetch(`${API}/bands`).then((r) => r.json()),
+      fetchRetry(`${API}/antennas`).then((r) => r.json()),
+      fetchRetry(`${API}/materials`).then((r) => r.json()),
+      fetchRetry(`${API}/bands`).then((r) => r.json()),
     ])
       .then(([a, m, b]) => {
         setAntennas(a); setMaterials(m); setBands(b)
-        const flagship = a.find((x) => x.name === FLAGSHIP) || a[0]
-        if (flagship) initAntenna(flagship, m)
+        const params = restoredRef.current ? {} : parseHashParams()
+        restoredRef.current = true
+        const chosen = (params.ant && a.find((x) => x.name === params.ant))
+          || a.find((x) => x.name === FLAGSHIP) || a[0]
+        if (chosen) initAntenna(chosen, m, params)
       })
-      .catch(() => setErr(`Cannot reach the API at ${API}. Start it with: uvicorn api.main:app`))
-  }, [])
+      .catch(() => setErr('meta'))
+      .finally(() => setLoadingMeta(false))
+  }
 
-  function initAntenna(a, mats = materials) {
+  useEffect(() => { loadMeta() }, [])
+
+  function initAntenna(a, mats = materials, overrides = null) {
+    const o = overrides || {}
     const ni = {}
     let fv = 2.4, fu = 'GHz'
     for (const f of a.schema) {
-      if (f.type === 'frequency') { fv = f.default; fu = f.unit || 'GHz'; ni[f.key] = fv * UNITS[fu] }
-      else if (f.type === 'material') {
-        const m = mats[0]
+      if (f.type === 'frequency') {
+        const ov = parseFloat(o.f)
+        fv = Number.isFinite(ov) ? ov : f.default
+        fu = (o.u && UNITS[o.u]) ? o.u : (f.unit || 'GHz')
+        ni[f.key] = fv * UNITS[fu]
+      } else if (f.type === 'material') {
+        const m = (o.mat && mats.find((x) => x.name === o.mat)) || mats[0]
         ni._material_name = m?.name; ni.er = m?.er; ni.tan_d = m?.tan_d; ni.max_freq_ghz = m?.max_freq_ghz
-      } else ni[f.key] = f.default
+      } else {
+        const ov = parseFloat(o[f.key])
+        ni[f.key] = Number.isFinite(ov) ? ov : f.default
+      }
     }
     setSel(a); setFreqVal(fv); setFreqUnit(fu); setInputs(ni); setActiveBand(null)
   }
 
+  // ---- Live recompute (cold-start tolerant, keeps last good result) -------
   useEffect(() => {
     if (!sel) return
+    let cancelled = false
     const opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inputs) }
-    fetch(`${API}/calculate/${sel.name}`, opt).then((r) => r.json()).then(setResult).catch(() => {})
-    fetch(`${API}/pattern/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then(setPattern).catch(() => setPattern(null))
-    fetch(`${API}/response/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then(setResponse).catch(() => setResponse(null))
-  }, [sel, inputs])
+    setCalcPending(true)
+    setErr(null)
+    fetchRetry(`${API}/calculate/${sel.name}`, opt)
+      .then((r) => r.json())
+      .then((d) => { if (!cancelled) { setResult(d); setErr(null) } })
+      .catch(() => { if (!cancelled) setErr('calc') })
+      .finally(() => { if (!cancelled) setCalcPending(false) })
+    fetch(`${API}/pattern/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then((d) => !cancelled && setPattern(d)).catch(() => !cancelled && setPattern(null))
+    fetch(`${API}/response/${sel.name}`, opt).then((r) => (r.ok ? r.json() : null)).then((d) => !cancelled && setResponse(d)).catch(() => !cancelled && setResponse(null))
+    return () => { cancelled = true }
+  }, [sel, inputs, reloadKey])
+
+  // ---- Shareable URL: encode state into #/app?... (debounced) ------------
+  useEffect(() => {
+    if (!sel) return
+    const t = setTimeout(() => {
+      const usp = new URLSearchParams()
+      usp.set('ant', sel.name)
+      usp.set('f', String(freqVal))
+      usp.set('u', freqUnit)
+      for (const f of sel.schema) {
+        if (f.type === 'frequency') continue
+        if (f.type === 'material') { if (inputs._material_name) usp.set('mat', inputs._material_name); continue }
+        if (inputs[f.key] != null) usp.set(f.key, String(inputs[f.key]))
+      }
+      history.replaceState(null, '', `#${ROUTE_BASE}?${usp.toString()}`)
+    }, 300)
+    return () => clearTimeout(t)
+  }, [sel, inputs, freqVal, freqUnit])
+
+  // ---- Delay the "waking up" banner so fast responses don't flash --------
+  useEffect(() => {
+    if (!calcPending) { setSlowPending(false); return }
+    const t = setTimeout(() => setSlowPending(true), 1200)
+    return () => clearTimeout(t)
+  }, [calcPending])
+
+  const retry = () => { if (err === 'meta') loadMeta(); else setReloadKey((k) => k + 1) }
 
   const setField = (k, v) => setInputs((p) => ({ ...p, [k]: v }))
   const setFreq = (v, u) => { setFreqVal(v); setFreqUnit(u); setField('frequency', v * UNITS[u]); setActiveBand(null) }
@@ -265,30 +460,42 @@ export default function App({ onHome }) {
           <span className="al-pill-static"><Zap size={13} /> engine · analytical</span>
           <span className="al-pill-static"><Check size={13} color="var(--signal)" /> {antennas.length} types · {materials.length} substrates</span>
           <ThemeSwitch />
+          <button className="al-icon-btn" onClick={() => setAboutOpen(true)} aria-label="About AntennaLab" title="About AntennaLab">
+            <Info size={16} />
+          </button>
           {onHome && (
             <button className="al-back" onClick={onHome}><ArrowLeft size={14} /> Home</button>
           )}
         </div>
       </header>
 
-      {err && (
-        <div className="al-error">
+      {aboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
+
+      {err === 'meta' && !loadingMeta && (
+        <div className="al-error" role="alert">
           <ShieldAlert size={16} color="var(--crit)" style={{ flex: 'none', marginTop: 1 }} />
-          <span>{err.split(':')[0]}. Start it with: <code>uvicorn api.main:app --reload</code></span>
+          <span>Couldn't reach the engine — it may be waking up from sleep (free tier).</span>
+          <button className="al-btn ghost sm" onClick={retry}><RefreshCw size={15} /> Retry</button>
         </div>
       )}
 
+      {loadingMeta ? (
+        <div className="al-boot">
+          <WakingState />
+        </div>
+      ) : (
       <div className="al-work">
         <aside className="al-rail">
           <div className="al-rail-group">
-            <div className="al-rail-head">Antenna type</div>
-            <div className="al-list">
+            <div className="al-rail-head" id="al-ant-head">Antenna type</div>
+            <div className="al-list" role="list" aria-labelledby="al-ant-head">
               {antennas.map((a) => {
                 const IconCmp = ANT_ICONS[a.name] || Radio
+                const on = sel?.name === a.name
                 return (
-                  <button key={a.name} onClick={() => initAntenna(a)}
-                    className={'al-item' + (sel?.name === a.name ? ' sel' : '')}>
-                    <IconCmp size={17} />
+                  <button key={a.name} onClick={() => initAntenna(a)} aria-pressed={on}
+                    className={'al-item' + (on ? ' sel' : '')}>
+                    <IconCmp size={17} aria-hidden="true" />
                     <span>{a.label}</span>
                     {a.name === FLAGSHIP && <span className="al-flag">core</span>}
                   </button>
@@ -298,10 +505,10 @@ export default function App({ onHome }) {
           </div>
           {bands.length > 0 && (
             <div className="al-rail-group">
-              <div className="al-rail-head"><Zap size={12} /> Frequency preset</div>
-              <div className="al-chips">
+              <div className="al-rail-head" id="al-band-head"><Zap size={12} aria-hidden="true" /> Frequency preset</div>
+              <div className="al-chips" role="group" aria-labelledby="al-band-head">
                 {bands.map((b) => (
-                  <button key={b.id} onClick={() => pickBand(b)}
+                  <button key={b.id} onClick={() => pickBand(b)} aria-pressed={activeBand === b.id}
                     className={'al-chip' + (activeBand === b.id ? ' on' : '')}>{b.name}</button>
                 ))}
               </div>
@@ -316,12 +523,12 @@ export default function App({ onHome }) {
               if (f.type === 'frequency')
                 return (
                   <div className="al-field" key={f.key}>
-                    <label>{f.label}</label>
+                    <label htmlFor={`fld-${f.key}`}>{f.label}</label>
                     <div className={'al-input' + (focus === f.key ? ' focused' : '')}>
-                      <input type="number" step="any" value={freqVal}
+                      <input id={`fld-${f.key}`} type="number" step="any" value={freqVal}
                         onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
                         onChange={(e) => setFreq(parseFloat(e.target.value) || 0, freqUnit)} />
-                      <select value={freqUnit} onChange={(e) => setFreq(freqVal, e.target.value)}>
+                      <select value={freqUnit} aria-label="Frequency unit" onChange={(e) => setFreq(freqVal, e.target.value)}>
                         {Object.keys(UNITS).map((u) => <option key={u}>{u}</option>)}
                       </select>
                     </div>
@@ -330,22 +537,22 @@ export default function App({ onHome }) {
               if (f.type === 'material')
                 return (
                   <div className="al-field" key={f.key}>
-                    <label>{f.label}</label>
+                    <label htmlFor={`fld-${f.key}`}>{f.label}</label>
                     <div className={'al-input select' + (focus === f.key ? ' focused' : '')}>
-                      <select value={inputs._material_name || ''} onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
+                      <select id={`fld-${f.key}`} value={inputs._material_name || ''} onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
                         onChange={(e) => pickMaterial(e.target.value)}>
                         {materials.map((m) => <option key={m.id} value={m.name}>{m.name}</option>)}
                       </select>
-                      <Layers size={15} color="var(--fg-2)" />
+                      <Layers size={15} color="var(--fg-2)" aria-hidden="true" />
                     </div>
                     {material && <p className="al-hint">{material.manufacturer} · εr {material.er} · tanδ {material.tan_d} · ≤{material.max_freq_ghz} GHz</p>}
                   </div>
                 )
               return (
                 <div className="al-field" key={f.key}>
-                  <label>{f.label}{f.unit ? ` (${f.unit})` : ''}</label>
+                  <label htmlFor={`fld-${f.key}`}>{f.label}{f.unit ? ` (${f.unit})` : ''}</label>
                   <div className={'al-input' + (focus === f.key ? ' focused' : '')}>
-                    <input type="number" step="any" value={inputs[f.key] ?? f.default}
+                    <input id={`fld-${f.key}`} type="number" step="any" value={inputs[f.key] ?? f.default}
                       onFocus={() => setFocus(f.key)} onBlur={() => setFocus(null)}
                       onChange={(e) => setField(f.key, parseFloat(e.target.value) || 0)} />
                     {f.unit && <span className="al-unit-tag">{f.unit}</span>}
@@ -356,7 +563,14 @@ export default function App({ onHome }) {
           </div>
         </section>
 
-        <div className="al-results">
+        <div className="al-results" aria-live="polite" aria-busy={calcPending}>
+          {slowPending && <WakingState compact />}
+          {!result && calcPending && !slowPending && (
+            <div className="al-waking compact" role="status">
+              <Loader2 size={18} className="al-spin" aria-hidden="true" />
+              <div><div className="al-waking-t">Computing design…</div></div>
+            </div>
+          )}
           {result && (
             <>
               <div className="al-viz-card" style={{ padding: '16px 18px 18px' }}>
@@ -416,12 +630,14 @@ export default function App({ onHome }) {
 
               <div className="al-actions">
                 <button className="al-btn primary" onClick={downloadPdf}><Download size={17} /> Download PDF report</button>
+                <CopyLink />
                 <button className="al-btn ghost" onClick={() => initAntenna(sel)}><RotateCcw size={16} /> Reset</button>
               </div>
             </>
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }
