@@ -34,6 +34,24 @@ def microstrip_width_over_height(z0: float, er: float) -> float:
     return 8 * math.exp(A) / (math.exp(2 * A) - 2)
 
 
+SIGMA_CU = 5.8e7                 # copper conductivity [S/m]
+MU0 = 4 * math.pi * 1e-7
+
+
+def _patch_efficiency(f: float, h: float, eps_eff: float,
+                      tan_d: float | None) -> float:
+    """Radiation efficiency from the radiation / conductor / dielectric Q split.
+
+    Q_c = h·√(πfμσ) (conductor), 1/Q_d = tanδ (dielectric),
+    Q_rad = c·√εeff/(4fh); e = Q_loss/(Q_loss + Q_rad).  (Balanis Ch. 14.)
+    """
+    q_c = h * math.sqrt(math.pi * f * MU0 * SIGMA_CU)
+    q_rad = (C * math.sqrt(eps_eff)) / (4 * f * h)
+    inv_loss = 1.0 / q_c + (tan_d or 0.0)        # 1/Q_loss = 1/Q_c + tanδ
+    q_loss = 1.0 / inv_loss
+    return q_loss / (q_loss + q_rad)
+
+
 @register
 class MicrostripPatch(AntennaCalculator):
     name = "microstrip_patch"
@@ -47,6 +65,7 @@ class MicrostripPatch(AntennaCalculator):
         "L = c/(2f*sqrt(eps_eff)) - 2*dL",
         "R_in(0) = 1/(2*G1);  y0 = (L/pi)*acos(sqrt(Z0/R_in(0)))",
         "feed W/h: Wheeler/Hammerstad synthesis for Z0",
+        "efficiency e = Q_loss/(Q_loss+Q_rad); Q_c=h*sqrt(pi*f*mu*sigma), Q_d=1/tand, Q_rad=c*sqrt(eps_eff)/(4fh)",
     ]
 
     def input_schema(self) -> list[Field]:
@@ -95,6 +114,9 @@ class MicrostripPatch(AntennaCalculator):
         # 4) Matching microstrip feed-line width for z0.
         feed_w = microstrip_width_over_height(z0, er) * h
 
+        # 5) Radiation efficiency (conductor + dielectric loss).
+        eff = _patch_efficiency(f, h, eps_eff, tan_d)
+
         gw, gl = W + 6 * h, L + 6 * h
         return CalcResult(
             outputs=[
@@ -106,6 +128,7 @@ class MicrostripPatch(AntennaCalculator):
                 Output("inset_depth", "Inset-feed depth y₀", y0 * 1000, "mm"),
                 Output("feed_line_width", f"{z0:g} Ω feed-line width",
                        feed_w * 1000, "mm"),
+                Output("efficiency", "Radiation efficiency", eff * 100, "%"),
                 Output("ground_width", "Ground width", gw * 1000, "mm"),
                 Output("ground_length", "Ground length", gl * 1000, "mm"),
             ],
@@ -158,4 +181,44 @@ class MicrostripPatch(AntennaCalculator):
             "fractional_bw_pct": round(fbw * 100, 3),
             "bandwidth_mhz": round(fbw * f0 / 1e6, 2),
             "q_factor": round(q, 1),
+        }
+
+    def sensitivity(self, inputs: dict) -> dict:
+        """How the resonant frequency drifts with εr and h tolerances.
+
+        The patch is designed at f0 (fixed physical W, L); εr and h are then
+        perturbed ±10 % and the resonant frequency is recomputed.
+        """
+        import numpy as np
+        f0 = inputs["frequency"]
+        er0 = inputs["er"]
+        h0_mm = inputs["h"]
+        h0 = h0_mm / 1000.0
+        W = (C / (2 * f0)) * math.sqrt(2 / (er0 + 1))
+        eps0 = (er0 + 1) / 2 + (er0 - 1) / 2 * (1 + 12 * h0 / W) ** -0.5
+        dL0 = 0.412 * h0 * ((eps0 + 0.3) * (W / h0 + 0.264)) \
+                         / ((eps0 - 0.258) * (W / h0 + 0.8))
+        L = C / (2 * f0 * math.sqrt(eps0)) - 2 * dL0      # fixed physical length
+
+        def f_res(er, h):
+            eps = (er + 1) / 2 + (er - 1) / 2 * (1 + 12 * h / W) ** -0.5
+            dL = 0.412 * h * ((eps + 0.3) * (W / h + 0.264)) \
+                           / ((eps - 0.258) * (W / h + 0.8))
+            return C / (2 * math.sqrt(eps) * (L + 2 * dL))
+
+        er_sweep = np.linspace(er0 * 0.9, er0 * 1.1, 41)
+        h_sweep = np.linspace(h0_mm * 0.9, h0_mm * 1.1, 41)
+        d_er, d_h = 0.01 * er0, 0.01 * h0
+        df_de = (f_res(er0 + d_er, h0) - f_res(er0 - d_er, h0)) / (2 * d_er)
+        df_dh = (f_res(er0, h0 + d_h) - f_res(er0, h0 - d_h)) / (2 * d_h)
+        return {
+            "f0_ghz": round(f0 / 1e9, 5),
+            "er_nominal": er0,
+            "h_nominal_mm": h0_mm,
+            "er_sweep": [round(float(x), 4) for x in er_sweep],
+            "er_fres_ghz": [round(f_res(x, h0) / 1e9, 5) for x in er_sweep],
+            "h_sweep_mm": [round(float(x), 4) for x in h_sweep],
+            "h_fres_ghz": [round(f_res(er0, x / 1000.0) / 1e9, 5) for x in h_sweep],
+            "mhz_per_0p1_er": round(df_de * 0.1 / 1e6, 2),
+            "mhz_per_0p1mm_h": round(df_dh * 1e-4 / 1e6, 2),
         }

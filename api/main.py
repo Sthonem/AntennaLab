@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from engine import all_antennas, get, SUBSTRATES, BANDS
 from report import build_pdf, params_from
+from export import export_dxf, export_openems
 
 app = FastAPI(title="AntennaLab API", version="0.1.0")
 app.add_middleware(
@@ -108,6 +109,49 @@ def response(name: str, inputs: dict):
     if r is None:
         raise HTTPException(status_code=404, detail="No frequency response for this antenna")
     return r
+
+
+@app.post("/sensitivity/{name}")
+def sensitivity(name: str, inputs: dict):
+    """Tolerance / sensitivity sweep (e.g. εr, h -> resonant frequency)."""
+    try:
+        calc = get(name)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
+    s = calc.sensitivity(inputs)
+    if s is None:
+        raise HTTPException(status_code=404, detail="No sensitivity model for this antenna")
+    return s
+
+
+@app.post("/export/{name}/dxf")
+def export_dxf_route(name: str, inputs: dict):
+    """DXF drawing of the antenna geometry (import into KiCad / CAD)."""
+    try:
+        calc = get(name)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
+    geo = calc.calculate(inputs).geometry
+    if not geo or "W" not in geo:
+        raise HTTPException(status_code=404, detail="No 2D geometry to export for this antenna")
+    return Response(
+        content=export_dxf(geo), media_type="application/dxf",
+        headers={"Content-Disposition": f'attachment; filename="{name}.dxf"'})
+
+
+@app.post("/export/{name}/openems")
+def export_openems_route(name: str, inputs: dict):
+    """A runnable openEMS (Python) FDTD script for the design."""
+    try:
+        calc = get(name)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
+    geo = calc.calculate(inputs).geometry
+    if not geo or "W" not in geo:
+        raise HTTPException(status_code=404, detail="openEMS export currently supports the patch")
+    return Response(
+        content=export_openems(inputs, geo), media_type="text/x-python",
+        headers={"Content-Disposition": f'attachment; filename="{name}_openems.py"'})
 
 
 # --- Serve the built React frontend (single-service deploy) ------------------
