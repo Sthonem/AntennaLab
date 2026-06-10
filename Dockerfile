@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements-api.txt
 COPY engine/ ./engine/
 COPY api/ ./api/
 COPY report.py ./
+COPY export.py ./
 
 # Bring in the compiled frontend so FastAPI can serve it at "/".
 COPY --from=frontend /app/frontend/dist ./frontend/dist
