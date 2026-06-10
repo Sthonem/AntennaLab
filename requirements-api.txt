@@ -5,3 +5,4 @@ uvicorn>=0.27
 fpdf2>=2.7
 numpy>=1.24
 scipy>=1.10
+ezdxf>=1.1

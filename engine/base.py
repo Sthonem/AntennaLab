@@ -92,6 +92,12 @@ class AntennaCalculator(ABC):
         """
         return None
 
+    def sensitivity(self, inputs: dict) -> dict | None:
+        """Optional tolerance/sensitivity sweep (e.g. how the resonant frequency
+        drifts with εr and h). Returns a dict or ``None``.
+        """
+        return None
+
 
 # --- registry ----------------------------------------------------------------
 REGISTRY: dict[str, "AntennaCalculator"] = {}
