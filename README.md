@@ -1,58 +1,119 @@
+<div align="center">
+
 # 📡 AntennaLab
 
-**Frequency-based RF antenna design assistant.** Enter a target frequency,
-substrate and antenna type, and get the *initial theoretical* design
-dimensions from accepted analytical formulas — in milliseconds, no EM solver
-required. Built to be **modular**: a new antenna type is one new file.
+**Frequency-based RF antenna design assistant** — analytical first-pass
+dimensions, radiation patterns, S11 and CAD/EM exports, in milliseconds.
 
-> ⚠️ Results are **initial design dimensions**. Final antenna performance
-> should be verified with electromagnetic simulation (HFSS/CST/openEMS) or
-> physical measurement.
+[![CI](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml/badge.svg)](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
+[![Live demo](https://img.shields.io/badge/demo-antennalab.onrender.com-34e6a0)](https://antennalab.onrender.com)
+
+**Live demo → <https://antennalab.onrender.com>**
+*(free tier — first load may take ~50 s while the instance wakes)*
+
+</div>
+
+Enter a target frequency, pick a substrate and an antenna type. AntennaLab
+returns the **initial theoretical design** from accepted analytical formulas
+(Balanis, Pozar, Kraus) — with engineering warnings, radiation patterns, a
+return-loss sweep, tolerance analysis, and one-click **PDF / DXF / openEMS**
+exports. No EM solver required to get started.
+
+> ⚠️ Results are **initial design dimensions**. Verify final performance with
+> electromagnetic simulation (HFSS / CST / openEMS) or measurement.
+
+| | |
+|---|---|
+| ![Radiation patterns](docs/img/patterns.png) | ![S11](docs/img/s11.png) |
+| ![Tolerance sensitivity](docs/img/sensitivity.png) | ![DXF export](docs/img/dxf.png) |
+
+*All four figures are real engine output (`docs/img/`, generated from the code in this repo).*
 
 ---
 
-## Why it's built this way
+## What it does
 
-The calculation **engine is pure Python with zero UI dependencies**. The
-Streamlit app and the FastAPI service are thin layers over the *same* engine —
-that single source of truth is the core architectural idea.
+| Capability | Detail |
+| --- | --- |
+| **8 antenna types** | wavelength, half-wave dipole, λ/4 monopole, **microstrip patch** (flagship), Yagi-Uda, axial-mode helical, pyramidal horn, linear array |
+| **Feed design** | edge resistance, inset-feed depth y₀ for a target Z₀, 50 Ω microstrip line width (Wheeler/Hammerstad), scipy-optimised match |
+| **Real materials** | 9 laminates with datasheet εr / tanδ / max-frequency / standard thicknesses (FR-4, Rogers, Taconic, Arlon, alumina) |
+| **Warning engine** | severity-tagged checks: TE1 surface-wave cutoff, substrate thickness rule, datasheet frequency limit, high-εr bandwidth, Chu–McLean electrically-small limit |
+| **Analysis** | radiation patterns (incl. Dolph-Chebyshev array synthesis), \|S11\| sweep + bandwidth, **radiation efficiency** (Q-decomposition), **εr/h tolerance sweep** |
+| **Exports** | one-page **PDF** report · **DXF** (KiCad/CAD) · runnable **openEMS** FDTD script |
+| **12 band presets** | Wi-Fi 2.4/5/5.8/6E, LoRa 433/868/915, GSM, GPS L1, 5G n78, BLE, NFC |
+
+---
+
+## Architecture
+
+The calculation **engine is pure Python with zero UI dependencies**; everything
+else is a thin layer over it. In production a single Docker service builds the
+React app and serves it from FastAPI — **one URL, same origin, no CORS**.
 
 ```
-              ┌──────────────────────────────┐
-              │   engine/  (pure Python)      │
-              │   • AntennaCalculator (ABC)   │
-   forms ◄────┤   • REGISTRY (Strategy)       ├────► CalcResult
-   from       │   • wavelength / dipole /     │      (outputs +
-   schema     │     monopole / patch          │       warnings +
-              │   • materials, units, warnings│       geometry)
-              └───────────▲──────────▲────────┘
-                          │          │
-              ┌───────────┴───┐  ┌───┴───────────────┐
-              │ app_streamlit │  │ api/  (FastAPI)   │  ──► React (future)
-              └───────────────┘  └───────────────────┘
+                 ┌────────────────────────────────────┐
+                 │  engine/   (pure Python + scipy)   │
+   schema-driven │  • AntennaCalculator (Strategy)    │   CalcResult: outputs,
+   forms  ◄──────┤  • REGISTRY — 8 antenna types      ├──► severity warnings,
+                 │  • materials / bands / warnings    │   geometry, pattern,
+                 │  • pattern · response · sensitivity│   S11, sensitivity
+                 └──────────────┬─────────────────────┘
+                                │
+                 ┌──────────────┴─────────────────────┐
+                 │  api/ (FastAPI)  + report.py (PDF) │
+                 │                  + export.py (DXF, │
+                 │                    openEMS script) │
+                 └──────────────┬─────────────────────┘
+                                │ serves frontend/dist (single service)
+                 ┌──────────────┴─────────────────────┐
+                 │  frontend/ (React + Vite)          │
+                 │  "Signal Lab" design system ·      │
+                 │  dark/light × mint/amber themes ·  │
+                 │  shareable design URLs             │
+                 └────────────────────────────────────┘
+        (app_streamlit.py = local validation/dev tool over the same engine)
 ```
 
 Each calculator declares its own `input_schema()`, so **forms are generated
-from the engine** — add an antenna and the UI updates itself.
+from the engine** — adding an antenna automatically updates the React app, the
+Streamlit tool, the API and the PDF report.
+
+## API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /antennas` · `/materials` · `/bands` | registry, substrate library, band presets |
+| `POST /calculate/{name}` | dimensions + severity warnings + geometry |
+| `POST /pattern/{name}` | normalized radiation pattern (polar data) |
+| `POST /response/{name}` | \|S11\| sweep, bandwidth, scipy-matched inset |
+| `POST /sensitivity/{name}` | εr / h tolerance sweep → resonant-frequency drift |
+| `POST /report/{name}` | one-page PDF design report |
+| `POST /export/{name}/dxf` · `/export/{name}/openems` | CAD drawing · FDTD script |
+
+Interactive docs at `/docs` (Swagger) when running locally.
 
 ---
 
 ## Quickstart
 
 ```bash
+# Full app in one container (what production runs)
+docker build -t antennalab . && docker run -p 8000:8000 antennalab
+# → http://localhost:8000
+
+# Local development
 pip install -r requirements.txt
+uvicorn api.main:app --reload                 # API     http://127.0.0.1:8000
+cd frontend && npm install && npm run dev     # React   http://127.0.0.1:5173
 
-# 1) Interactive demo
-streamlit run app_streamlit.py
-
-# 2) REST API  (docs at http://127.0.0.1:8000/docs)
-uvicorn api.main:app --reload
-
-# 3) Validation tests
+# Validation suite (30 tests, incl. the Balanis worked example)
 pytest -q
 ```
 
-### Use the engine directly
+Use the engine directly:
 
 ```python
 from engine import get
@@ -61,70 +122,19 @@ for o in res.outputs:
     print(f"{o.label}: {o.value:.2f} {o.unit}")
 ```
 
-### Run the full app locally (React UI + API)
-
-```bash
-# terminal 1 — backend
-uvicorn api.main:app --reload          # http://127.0.0.1:8000
-
-# terminal 2 — frontend dev server
-cd frontend && npm install && npm run dev   # http://127.0.0.1:5173
-```
-
-## Deploy (single service)
-
-The `Dockerfile` builds the React frontend and serves it from FastAPI, so the
-whole app runs as **one web service on one URL** (no CORS, no separate hosts).
-
-**Render (free tier):**
-1. Push this repo to GitHub.
-2. On [render.com](https://render.com) → **New → Blueprint** → pick the repo.
-   Render reads `render.yaml` and builds the `Dockerfile` automatically.
-3. Open the URL it gives you — that's the live app.
-
-The frontend talks to the API on the same origin in production. To point it at a
-different backend, set the `VITE_API_URL` build-time env var.
-
-> Free instances sleep after ~15 min idle; the first request then takes ~50 s to
-> wake. That's expected and fine for demos.
+**Deploy** — push to GitHub → Render **New → Blueprint** (reads `render.yaml`,
+builds the `Dockerfile`). Free instances sleep when idle (~50 s first wake).
 
 ---
 
-## Antenna types (MVP)
+## The math — validated, documented, auditable
 
-| Type | Inputs | Outputs |
-| --- | --- | --- |
-| Wavelength | f, velocity factor | λ, λ/2, λ/4 |
-| Half-wave dipole | f, shortening factor | total length, arm length |
-| Quarter-wave monopole | f, shortening factor | length, min. ground radius |
-| **Microstrip patch** | f, εr, h, material | W, L, εeff, ΔL, ground plane + warnings |
+📐 **[FORMULAS.md](FORMULAS.md)** documents *every* equation, constant and
+limit check in the engine — each with the exact Python line, units, validity
+range and literature citation, cross-linked to the source files.
 
-Planned: Yagi-Uda, helical, horn, array spacing, inset-feed impedance match.
-
----
-
-## Microstrip patch — the math (transmission-line model)
-
-> 📐 **[FORMULAS.md](FORMULAS.md)** is the full engineering reference — *every*
-> equation, constant and limit check in the engine, each linked to its source
-> file and literature citation. Audit / extend formulas there.
-
-$$W = \frac{c}{2f_0}\sqrt{\frac{2}{\epsilon_r+1}}
-\qquad
-\epsilon_{eff} = \frac{\epsilon_r+1}{2}+\frac{\epsilon_r-1}{2}\left[1+\frac{12h}{W}\right]^{-1/2}$$
-
-$$\Delta L = 0.412\,h\,\frac{(\epsilon_{eff}+0.3)(W/h+0.264)}{(\epsilon_{eff}-0.258)(W/h+0.8)}
-\qquad
-L = \frac{c}{2f_0\sqrt{\epsilon_{eff}}} - 2\Delta L$$
-
-Fringing fields make the patch look electrically longer than it is, so the
-physical length subtracts `2·ΔL`. The engine computes everything in SI
-internally (exact `c = 299 792 458 m/s`) and returns millimetres.
-
-### Validation
-
-Reproduces the Balanis *Antenna Theory* worked example
-(RT/duroid 5880, f = 10 GHz, εr = 2.2, h = 1.588 mm):
+**Validation** — the patch reproduces the Balanis *Antenna Theory* worked
+example (RT/duroid 5880, 10 GHz, εr 2.2, h 1.588 mm), asserted in CI:
 
 | Quantity | Balanis | AntennaLab |
 | --- | --- | --- |
@@ -133,9 +143,10 @@ Reproduces the Balanis *Antenna Theory* worked example
 | ΔL | 0.81 mm | 0.81 mm |
 | L | 9.06 mm | 9.05 mm |
 
-(`pytest` asserts these.)
-
----
+**Engineering insight, not just numbers** (FR-4 patch @ 2.4 GHz):
+radiation efficiency ≈ **55 %** (vs ≈ 99 % on RT/duroid) and f₀ drifts
+**−26 MHz per +0.1 εr** — so FR-4's ±0.2 εr tolerance (±53 MHz) exceeds the
+~26 MHz impedance bandwidth. That's why the tolerance sweep exists.
 
 ## Add a new antenna
 
@@ -145,8 +156,7 @@ from ..base import AntennaCalculator, CalcResult, Field, Output, register, C
 
 @register
 class MyAntenna(AntennaCalculator):
-    name = "my_antenna"
-    label = "My Antenna"
+    name, label = "my_antenna", "My Antenna"
 
     def input_schema(self):
         return [Field("frequency", "Frequency", "frequency", 2.4, "GHz")]
@@ -156,60 +166,28 @@ class MyAntenna(AntennaCalculator):
         return CalcResult(outputs=[Output("len", "Length", lam * 500, "mm")])
 ```
 
-Import it in `engine/calculators/__init__.py` and it shows up everywhere.
-
----
-
-## Data layer
-
-- **Substrate library** (`engine/materials.json`): 9 laminates with datasheet
-  `εr`, `tanδ`, `recommended_max_freq_ghz` and `standard_thicknesses_mm`
-  (FR-4, Rogers RT/duroid 5880 / RO4350B / RO3003, Taconic RF-35 / TLY-5,
-  Arlon IsoClad, alumina, air). The warning engine reads the recommended max
-  frequency directly from this data.
-- **Frequency band presets** (`engine/bands.json`): 12 quick-select bands
-  (Wi-Fi 2.4/5/5.8/6E, LoRa 433/868/915, GSM, GPS L1, 5G n78, BLE). Presets
-  fill the frequency field; manual entry is always available.
-- Exposed over the API as `GET /materials` and `GET /bands`.
+Import it in `engine/calculators/__init__.py` — it appears in the React app,
+Streamlit, the API and the PDF automatically. Then document it in
+[FORMULAS.md](FORMULAS.md) and add a test.
 
 ## Roadmap
 
-- [x] Substrate library (datasheet εr / tanδ / max freq / standard thicknesses)
-- [x] Frequency band presets (Wi-Fi, LoRa, GPS, cellular ...)
-- [x] Severity-tagged warning engine (TE1 surface-wave cutoff, thickness rule,
-      substrate frequency limit, high εr, Chu–McLean electrically-small check)
-- [x] Inset-feed match: edge resistance, inset depth y₀, 50 Ω feed-line width
-- [x] PDF report export (parameters, results, drawing, formulas, disclaimer)
-- [x] More antennas: Yagi-Uda, helical, pyramidal horn, linear array
-- [x] React + Tailwind frontend on the FastAPI API
-- [x] Radiation-pattern polar plots + Dolph-Chebyshev array synthesis (scipy)
-- [x] scipy impedance-match optimizer + S11 return-loss & bandwidth
-- [ ] Export geometry to openEMS / scikit-rf for a real EM sweep
-- [ ] ML correction layer: learn the analytical-vs-simulated frequency offset
+See **[ROADMAP.md](ROADMAP.md)**. Done: analytics engine, warning engine,
+patterns + S11 + optimizer, PDF/DXF/openEMS exports, tolerance sweep, live
+deploy with CI. Next: PIFA/IFA + mmWave bands, openEMS round-trip validation,
+ML correction layer.
 
-## References & data sources
+## References
 
-**Formula ground truth**
-- C. A. Balanis, *Antenna Theory: Analysis and Design* — Ch. 14 (Microstrip
-  Antennas): the transmission-line model, fringing extension ΔL and inset-feed
-  equations used here. The patch test reproduces a worked example from this text.
-- R. Garg, P. Bhartia et al., *Microstrip Antenna Design Handbook* — reference
-  for additional geometries (circular, triangular) and arrays (future modules).
-- D. M. Pozar, *Microwave Engineering* — microstrip W/h ↔ Z₀ synthesis (the
-  feed-line width) and the TE1 surface-wave cutoff used by the warning engine.
-- J. S. McLean, "A re-examination of the fundamental limits on the radiation Q
-  of electrically small antennas," IEEE TAP, 1996 — the Chu–McLean check.
-- [antenna-theory.com](https://www.antenna-theory.com) — clean, code-friendly
-  algorithm write-ups used while prototyping.
+- C. A. Balanis, *Antenna Theory: Analysis and Design* — patch model, ΔL,
+  inset feed, horn, arrays (the validation baseline).
+- D. M. Pozar, *Microwave Engineering* — W/h ↔ Z₀ synthesis, TE1 cutoff.
+- J. D. Kraus, *Antennas* — dipole/monopole, axial-mode helix.
+- J. S. McLean, IEEE TAP 1996 — electrically-small radiation-Q limit.
+- C. L. Dolph, Proc. IRE 1946 — Chebyshev array synthesis.
+- P. P. Viezbicke, NBS TN 688 — Yagi-Uda design tables.
+- Material data: Rogers / Taconic / Arlon datasheets (typical values).
 
-**Material data** — manufacturer datasheets (Rogers, Taconic, Arlon) and
-standard references. Values are typical; verify against the exact laminate
-datasheet for production work.
+## License
 
-**Validation / future EM libraries**
-- [`scikit-rf`](https://github.com/scikit-rf/scikit-rf) — transmission-line and
-  impedance cross-checks in tests (planned).
-- [`Dollarhyde/AntennaCalculator`](https://github.com/Dollarhyde/AntennaCalculator)
-  — reference implementation; feed-point matching and Gerber/DXF export ideas.
-- [`LyceanEM`](https://pypi.org/project/LyceanEM/) — radiation-pattern modelling
-  for the future pattern-visualisation feature.
+[MIT](LICENSE) © 2026 Erdem Aslan

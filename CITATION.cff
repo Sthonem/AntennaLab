@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use AntennaLab in your work, please cite it as below."
+title: "AntennaLab: an analytical RF antenna design assistant"
+type: software
+authors:
+  - family-names: Aslan
+    given-names: Erdem
+repository-code: "https://github.com/Sthonem/AntennaLab"
+url: "https://antennalab.onrender.com"
+license: MIT
+version: 0.2.0
+date-released: 2026-06-11
+abstract: >-
+  AntennaLab computes initial theoretical design dimensions for common antenna
+  types (microstrip patch, dipole, monopole, Yagi-Uda, helical, horn, linear
+  array) from accepted analytical models, with engineering warnings, radiation
+  patterns, return-loss estimation, tolerance analysis and PDF/DXF/openEMS
+  exports. The microstrip patch implementation reproduces the worked example
+  in Balanis, Antenna Theory: Analysis and Design.
+keywords:
+  - antenna design
+  - RF engineering
+  - microstrip patch
+  - electromagnetics
