@@ -1,0 +1,73 @@
+.al-chart-card-header,
+.al-chart-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.al-chart-card-header {
+  margin-bottom: 12px;
+}
+
+.al-chart-card-header .al-viz-head {
+  margin-bottom: 0;
+}
+
+.al-chart-card-header .al-icon-btn,
+.al-chart-dialog-header .al-icon-btn {
+  flex: none;
+}
+
+.al-chart-dialog {
+  --al-chart-limit: none;
+  width: calc(100% - 2rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--fg-0);
+  background: var(--bg-1);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.al-chart-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.al-chart-dialog::backdrop {
+  background: rgb(9 14 23 / 72%);
+}
+
+html:has(.al-chart-dialog[open]) {
+  overflow: hidden;
+}
+
+.al-chart-dialog-header {
+  padding: 14px clamp(12px, 2vw, 28px);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.al-chart-dialog-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 600;
+}
+
+.al-chart-dialog-body {
+  min-height: 0;
+  padding: clamp(12px, 2vw, 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.al-chart-dialog-body .al-chart-content > svg[role="img"] {
+  max-height: max(180px, calc(100dvh - 10rem));
+}

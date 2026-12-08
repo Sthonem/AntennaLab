@@ -44,42 +44,27 @@ exports. No EM solver required to get started.
 | **Analysis** | radiation patterns (incl. Dolph-Chebyshev array synthesis), \|S11\| sweep + bandwidth, **radiation efficiency** (Q-decomposition), **εr/h tolerance sweep** |
 | **Exports** | one-page **PDF** report · **DXF** (KiCad/CAD) · runnable **openEMS** FDTD script |
 | **12 band presets** | Wi-Fi 2.4/5/5.8/6E, LoRa 433/868/915, GSM, GPS L1, 5G n78, BLE, NFC |
+| **Measurements workspace** | inspect a published Bluetooth filter example or open local Touchstone traces from fixed civilian RF components |
 
 ---
 
 ## Architecture
 
-The calculation **engine is pure Python with zero UI dependencies**; everything
-else is a thin layer over it. In production a single Docker service builds the
-React app and serves it from FastAPI — **one URL, same origin, no CORS**.
-
-```
-                 ┌────────────────────────────────────┐
-                 │  engine/   (pure Python + scipy)   │
-   schema-driven │  • AntennaCalculator (Strategy)    │   CalcResult: outputs,
-   forms  ◄──────┤  • REGISTRY — 8 antenna types      ├──► severity warnings,
-                 │  • materials / bands / warnings    │   geometry, pattern,
-                 │  • pattern · response · sensitivity│   S11, sensitivity
-                 └──────────────┬─────────────────────┘
-                                │
-                 ┌──────────────┴─────────────────────┐
-                 │  api/ (FastAPI)  + report.py (PDF) │
-                 │                  + export.py (DXF, │
-                 │                    openEMS script) │
-                 └──────────────┬─────────────────────┘
-                                │ serves frontend/dist (single service)
-                 ┌──────────────┴─────────────────────┐
-                 │  frontend/ (React + Vite)          │
-                 │  "Signal Lab" design system ·      │
-                 │  dark/light × mint/amber themes ·  │
-                 │  shareable design URLs             │
-                 └────────────────────────────────────┘
-        (app_streamlit.py = local validation/dev tool over the same engine)
-```
+`engine/` contains the analytical antenna calculations shared by the browser app
+and Streamlit. `api/main.py` assembles the antenna and measurement routers and
+serves the built frontend. The React app uses the Signal Lab design tokens across
+the antenna calculator and Measurements workspace. Docker serves the API and
+the built React app on the same origin.
 
 Each calculator declares its own `input_schema()`, so **forms are generated
 from the engine** — adding an antenna automatically updates the React app, the
 Streamlit tool, the API and the PDF report.
+
+For a new workspace, add its page under `frontend/src/features/` and register it
+in `frontend/src/workspaces.jsx`. If it needs server data, add a dedicated
+FastAPI router and include it in `api/main.py` before the frontend mount. Keep
+antenna calculations in `engine/` to preserve their existing API and shareable
+`#/app?...` URLs.
 
 ## API
 
@@ -92,26 +77,95 @@ Streamlit tool, the API and the PDF report.
 | `POST /sensitivity/{name}` | εr / h tolerance sweep → resonant-frequency drift |
 | `POST /report/{name}` | one-page PDF design report |
 | `POST /export/{name}/dxf` · `/export/{name}/openems` | CAD drawing · FDTD script |
+| `GET /api/measurements/example` | published filter magnitudes, frequency in MHz, and source attribution |
 
 Interactive docs at `/docs` (Swagger) when running locally.
+
+The calculator and report exports depend on FastAPI. Serve the frontend and API
+from the same origin, as the Docker image does, or build the frontend with
+`VITE_API_URL` set to the API address. For a separate frontend, include its
+exact origin in the API's comma-separated `ANTENNALAB_CORS_ORIGINS` setting.
+GitHub Pages can serve the static frontend, but needs a separately hosted API
+for calculators, exports, and the published measurement example.
 
 ---
 
 ## Quickstart
+
+Local development uses Node.js 24 LTS and Python 3.12, matching CI and Docker.
 
 ```bash
 # Full app in one container (what production runs)
 docker build -t antennalab . && docker run -p 8000:8000 antennalab
 # → http://localhost:8000
 
-# Local development
+# API in one terminal
 pip install -r requirements.txt
-uvicorn api.main:app --reload                 # API     http://127.0.0.1:8000
-cd frontend && npm install && npm run dev     # React   http://127.0.0.1:5173
+uvicorn api.main:app --reload
 
-# Validation suite (30 tests, incl. the Balanis worked example)
+# Frontend in another terminal
+npm --prefix frontend ci
+npm --prefix frontend run dev
+
+# Engine and API tests from the project root
 pytest -q
+npm --prefix frontend run lint
+node --test frontend/src/features/measurements/*.test.js
 ```
+
+### Local RF measurements
+
+Open **Measurements → Touchstone file** to view magnitude and phase from
+Touchstone 1.0 `.s1p` and `.s2p` files. The viewer accepts S-parameters in RI,
+MA, and DB formats with one shared reference impedance. Each input is limited to
+2 MiB and 10,000 points. The original files stay on the device.
+
+Add a second file with the same port count and reference impedance. Confirm
+that the fixture and port mapping match to display recorded samples over the
+common sweep. Magnitude differences use exact matching frequencies only. Save
+an `.antennalab` project to keep the original source text, view and notes
+together. The published example remains available from the same workspace.
+
+### Windows desktop app
+
+Windows 11 x64 is the primary desktop target. Extract the entire
+`AntennaLab-Windows-x64.zip` archive to a local drive and open `AntennaLab.exe`.
+The package contains the Windows Python runtime, Microsoft WebView2 Fixed
+Version, and the UI fonts. Calculations, the Measurements workspace, project
+files, and exports work offline. Reference links open in the system browser.
+Choose **TR** or **EN** in the header to change the interface language. The app
+remembers the selection on the device.
+
+To assemble the Windows package in the repository, install Node.js 24, Python
+3.12 or later, uv, and a .NET SDK. macOS uses its bundled `bsdtar` to extract the
+WebView2 cabinet. Windows uses `expand.exe`. Build from the project root.
+
+```bash
+python3 desktop/build-windows.py
+```
+
+Build downloads are cached in `build/windows-downloads/`. The archive is written
+to `dist/desktop/AntennaLab-Windows-x64.zip`. The build requires internet access.
+
+### macOS desktop preview
+
+The Apple Silicon build runs the calculator and the Measurements workspace in a
+native window. It bundles Python, the measurement example, and the UI fonts.
+Calculations and PDF, DXF, and openEMS exports run locally. Reference links open
+in the system browser.
+
+To build the app on a Mac with Python 3.12 and Node.js 24 installed, run these
+commands from the project root.
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-desktop.txt
+ANTENNALAB_BUILD_PYTHON=.venv/bin/python sh desktop/build-macos.sh
+```
+
+Extract `dist/desktop/AntennaLab-macOS-arm64.zip` and open `AntennaLab.app` in
+Finder. The build dependencies require an internet connection. The resulting
+app runs without Python or Node.js installed.
 
 Use the engine directly:
 

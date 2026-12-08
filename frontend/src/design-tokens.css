@@ -87,9 +87,9 @@
   --glow-trace:  0 0 0 1px var(--trace-line), 0 0 22px -6px rgba(56,189,248,0.4);
 
   /* ---- Fonts ----------------------------------------------------------- */
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', monospace;
 
   /* ---- Type scale (px) ------------------------------------------------- */
   --t-display: 56px;
