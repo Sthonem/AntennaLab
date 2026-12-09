@@ -49,20 +49,15 @@ def local_server():
 
 
 def open_window(url):
-    import webview
-
-    renderer = None
     if sys.platform == "win32":
-        runtime = Path(__file__).resolve().parents[1] / "WebView2"
-        if not (runtime / "msedgewebview2.exe").is_file():
-            raise RuntimeError("Extract the entire AntennaLab folder before opening the application.")
-        webview.settings["WEBVIEW2_RUNTIME_PATH"] = str(runtime)
-        renderer = "edgechromium"
+        raise RuntimeError("Open AntennaLab.exe from the extracted application folder.")
+
+    import webview
 
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["ALLOW_FILE_URLS"] = False
     webview.create_window("AntennaLab", url, width=1280, height=880, min_size=(680, 500))
-    webview.start(gui=renderer, private_mode=False)
+    webview.start(private_mode=False)
 
 
 def show_error(error):

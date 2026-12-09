@@ -147,11 +147,13 @@ Windows 11 x64 is the primary desktop target. Extract the entire
 The package contains the Windows Python runtime, Microsoft WebView2 Fixed
 Version, and the UI fonts. Calculations, the Measurements workspace, project
 files, and exports work offline. Reference links open in the system browser.
+If the bundled WebView2 window cannot start, the launcher opens the local app
+in your default browser. Keep the AntennaLab status window open while working.
 Choose **TR** or **EN** in the header to change the interface language. The app
 remembers the selection on the device.
 
 To assemble the Windows package in the repository, install Node.js 24, Python
-3.12 or later, uv, and a .NET SDK. macOS uses its bundled `bsdtar` to extract the
+3.12 or later, uv, and the .NET 10 SDK. macOS uses its bundled `bsdtar` to extract the
 WebView2 cabinet. Windows uses `expand.exe`. Build from the project root.
 
 ```bash

@@ -48,9 +48,11 @@ def run(*args, env=None):
     subprocess.run(args, cwd=ROOT, env=env, check=True)
 
 
-def build_launcher(folder, staging):
+def build_launcher(folder, staging, dotnet):
     source = staging / "launcher"
-    shutil.copytree(ROOT / "desktop" / "windows", source, ignore=shutil.ignore_patterns("bin", "obj"))
+    source.mkdir()
+    for name in ("AntennaLab.csproj", "AppIcon.ico", "Program.cs"):
+        shutil.copy2(ROOT / "desktop" / "windows" / name, source)
     env = {
         **os.environ,
         "DOTNET_CLI_HOME": str(staging / "dotnet"),
@@ -58,14 +60,13 @@ def build_launcher(folder, staging):
         "DOTNET_NOLOGO": "1",
     }
     out = staging / "launcher-out"
-    run("dotnet", "build", str(source / "AntennaLab.csproj"), "-c", "Release", "-o", str(out), env=env)
-    shutil.copy2(out / "AntennaLab.exe", folder)
-    config = out / "AntennaLab.exe.config"
-    if config.is_file():
-        shutil.copy2(config, folder)
+    run(dotnet, "publish", str(source / "AntennaLab.csproj"), "-c", "Release", "-o", str(out), env=env)
+    if not (out / "AntennaLab.exe").is_file() or not any(out.rglob("WebView2Loader.dll")):
+        raise FileNotFoundError("The Windows launcher or the WebView2 loader is missing from the publish output.")
+    shutil.copytree(out, folder, dirs_exist_ok=True)
 
 
-def build_bundle(folder, staging, cache, uv):
+def build_bundle(folder, staging, cache, uv, dotnet):
     python_zip = archive(cache / PYTHON[0].rsplit("/", 1)[-1], PYTHON)
     webview_cab = archive(cache / "webview2-x64.cab", WEBVIEW)
 
@@ -80,7 +81,7 @@ def build_bundle(folder, staging, cache, uv):
         uv, "pip", "install", "--python-version", "3.14",
         "--python-platform", "x86_64-pc-windows-msvc", "--no-compile-bytecode",
         "--cache-dir", str(cache / "uv"), "--target", str(python / "Lib" / "site-packages"),
-        "-r", "requirements-desktop-runtime.txt",
+        "-r", "requirements-api.txt",
     )
 
     app = folder / "App"
@@ -102,14 +103,16 @@ def build_bundle(folder, staging, cache, uv):
         raise FileNotFoundError("The Microsoft cabinet did not contain msedgewebview2.exe.")
     shutil.move(browser.parent, app / "WebView2")
 
-    build_launcher(folder, staging)
+    build_launcher(folder, staging, dotnet)
     (folder / "START HERE.txt").write_text(
         "AntennaLab for Windows 11 x64\n\n"
         "Extract the whole AntennaLab folder to a local drive and open AntennaLab.exe.\n"
         "Calculations, Touchstone files, measurement projects and file exports work offline.\n"
+        "If the WebView2 window cannot open, AntennaLab opens in your browser. Keep its status window open to continue.\n"
         "Choose TR or EN in the header to change the interface language.\n"
         "Reference links open in your system browser.\n\n"
         "AntennaLab klasörünün tamamını çıkarın ve AntennaLab.exe dosyasını açın.\n"
+        "Tarayıcıda açılırsa kullanım sırasında AntennaLab durum penceresini açık tutun.\n"
         "Arayüz dilini değiştirmek için üst çubuktaki TR veya EN düğmesine tıklayın.\n",
         encoding="utf-8",
     )
@@ -118,6 +121,7 @@ def build_bundle(folder, staging, cache, uv):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--uv", default="uv")
+    parser.add_argument("--dotnet", default="dotnet")
     parser.add_argument("--cache", type=Path, default=ROOT / "build" / "windows-downloads")
     parser.add_argument("--output", type=Path, default=ROOT / "dist" / "desktop" / "AntennaLab-Windows-x64.zip")
     options = parser.parse_args()
@@ -132,7 +136,7 @@ def main():
     with TemporaryDirectory(prefix="antennalab-windows-") as temporary:
         staging = Path(temporary)
         folder = staging / "AntennaLab"
-        build_bundle(folder, staging, cache, options.uv)
+        build_bundle(folder, staging, cache, options.uv, options.dotnet)
         with TemporaryDirectory(dir=output.parent) as destination:
             partial = Path(destination) / output.name
             with ZipFile(partial, "w", compression=ZIP_DEFLATED, compresslevel=1) as package:
