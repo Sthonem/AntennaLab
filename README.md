@@ -2,38 +2,48 @@
 
 # 📡 AntennaLab
 
-**Frequency-based RF antenna design assistant** — analytical first-pass
-dimensions, radiation patterns, S11 and CAD/EM exports, in milliseconds.
+**RF antenna calculator and Touchstone measurement viewer**
+
+Use AntennaLab in the browser or offline on Windows and macOS. The interface is
+available in English and Turkish.
 
 [![CI](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml/badge.svg)](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
-[![Live demo](https://img.shields.io/badge/demo-antennalab.onrender.com-34e6a0)](https://antennalab.onrender.com)
 
-**Live demo → <https://antennalab.onrender.com>**
-*(free tier — first load may take ~50 s while the instance wakes)*
+[**Browser demo**](https://antennalab.onrender.com/) · [**Desktop releases**](https://github.com/Sthonem/AntennaLab/releases)
 
 </div>
 
-Enter a target frequency, pick a substrate and an antenna type. AntennaLab
-returns the **initial theoretical design** from accepted analytical formulas
-(Balanis, Pozar, Kraus) — with engineering warnings, radiation patterns, a
-return-loss sweep, tolerance analysis, and one-click **PDF / DXF / openEMS**
-exports. No EM solver required to get started.
+## Download the desktop preview
+
+| Platform | Download | Open after extraction |
+| --- | --- | --- |
+| Windows 11 · x64 | [Windows ZIP](https://github.com/Sthonem/AntennaLab/releases/download/desktop-preview-2026-12-09/AntennaLab-Windows-x64.zip) | `AntennaLab.exe` |
+| macOS 14+ · Apple Silicon | [macOS ZIP](https://github.com/Sthonem/AntennaLab/releases/download/desktop-preview-2026-12-09/AntennaLab-macOS-arm64.zip) | `AntennaLab.app` |
+
+Both packages include the runtimes needed for offline use. The release page
+includes SHA-256 checksums and platform verification details. [Release notes](https://github.com/Sthonem/AntennaLab/releases/tag/desktop-preview-2026-12-09)
+
+The macOS package is an ad-hoc-signed, unnotarized preview. The Windows archive
+has been verified. A native WebView2 window test remains open.
+
+## What you can do
+
+- **Calculate an initial antenna design.** Choose a frequency, an antenna type,
+  and the relevant parameters in one panel. Review key dimensions, expandable
+  graphs, and warnings. Export PDF, DXF, or openEMS files.
+- **Inspect recorded RF measurements.** Open local Touchstone `.s1p` and `.s2p`
+  files, compare compatible traces, and save the files, view and notes together
+  in an `.antennalab` project.
+
+![AntennaLab calculator with a single parameter panel, summary cards, geometry and modeled S11](docs/img/calculator-workspace.png)
 
 > ⚠️ Results are **initial design dimensions**. Verify final performance with
 > electromagnetic simulation (HFSS / CST / openEMS) or measurement.
 
-| | |
-|---|---|
-| ![Radiation patterns](docs/img/patterns.png) | ![S11](docs/img/s11.png) |
-| ![Tolerance sensitivity](docs/img/sensitivity.png) | ![DXF export](docs/img/dxf.png) |
-
-*All four figures are real engine output (`docs/img/`, generated from the code in this repo).*
-
 ---
 
-## What it does
+## Capabilities
 
 | Capability | Detail |
 | --- | --- |
@@ -41,10 +51,10 @@ exports. No EM solver required to get started.
 | **Feed design** | edge resistance, inset-feed depth y₀ for a target Z₀, 50 Ω microstrip line width (Wheeler/Hammerstad), scipy-optimised match |
 | **Real materials** | 9 laminates with datasheet εr / tanδ / max-frequency / standard thicknesses (FR-4, Rogers, Taconic, Arlon, alumina) |
 | **Warning engine** | severity-tagged checks: TE1 surface-wave cutoff, substrate thickness rule, datasheet frequency limit, high-εr bandwidth, Chu–McLean electrically-small limit |
-| **Analysis** | radiation patterns (incl. Dolph-Chebyshev array synthesis), \|S11\| sweep + bandwidth, **radiation efficiency** (Q-decomposition), **εr/h tolerance sweep** |
+| **Analysis** | radiation patterns (incl. Dolph-Chebyshev array synthesis), \|S11\| sweep with separate analytical and modeled −10 dB bandwidth values, **radiation efficiency** (Q-decomposition), **εr/h tolerance sweep** |
 | **Exports** | one-page **PDF** report · **DXF** (KiCad/CAD) · runnable **openEMS** FDTD script |
 | **12 band presets** | Wi-Fi 2.4/5/5.8/6E, LoRa 433/868/915, GSM, GPS L1, 5G n78, BLE, NFC |
-| **Measurements workspace** | inspect a published Bluetooth filter example or open local Touchstone traces from fixed civilian RF components |
+| **Measurements workspace** | published Bluetooth filter example, local Touchstone import, trace comparison and portable project files |
 
 ---
 
@@ -95,7 +105,7 @@ for calculators, exports, and the published measurement example.
 Local development uses Node.js 24 LTS and Python 3.12, matching CI and Docker.
 
 ```bash
-# Full app in one container (what production runs)
+# Serve the frontend and API from one container
 docker build -t antennalab . && docker run -p 8000:8000 antennalab
 # → http://localhost:8000
 
@@ -125,6 +135,8 @@ that the fixture and port mapping match to display recorded samples over the
 common sweep. Magnitude differences use exact matching frequencies only. Save
 an `.antennalab` project to keep the original source text, view and notes
 together. The published example remains available from the same workspace.
+
+![Measurements workspace showing published Bluetooth filter transmission and reflection traces](docs/img/measurements-workspace.png)
 
 ### Windows desktop app
 
@@ -176,8 +188,8 @@ for o in res.outputs:
     print(f"{o.label}: {o.value:.2f} {o.unit}")
 ```
 
-**Deploy** — push to GitHub → Render **New → Blueprint** (reads `render.yaml`,
-builds the `Dockerfile`). Free instances sleep when idle (~50 s first wake).
+To deploy the web app on Render, choose **New → Blueprint**. Render reads
+`render.yaml` and builds the `Dockerfile`. An idle instance may take a moment to start.
 
 ---
 
@@ -197,10 +209,13 @@ example (RT/duroid 5880, 10 GHz, εr 2.2, h 1.588 mm), asserted in CI:
 | ΔL | 0.81 mm | 0.81 mm |
 | L | 9.06 mm | 9.05 mm |
 
-**Engineering insight, not just numbers** (FR-4 patch @ 2.4 GHz):
-radiation efficiency ≈ **55 %** (vs ≈ 99 % on RT/duroid) and f₀ drifts
-**−26 MHz per +0.1 εr** — so FR-4's ±0.2 εr tolerance (±53 MHz) exceeds the
-~26 MHz impedance bandwidth. That's why the tolerance sweep exists.
+**FR-4 example at 2.4 GHz.** The analytical bandwidth estimate is about
+26.29 MHz. The modeled −10 dB bandwidth is about 17.53 MHz. The tolerance sweep
+shows how changes in εr and substrate height shift the modeled resonant frequency.
+
+| Radiation patterns | Tolerance sensitivity |
+| --- | --- |
+| ![Analytical radiation pattern examples](docs/img/patterns.png) | ![Modeled resonant frequency versus substrate tolerance](docs/img/sensitivity.png) |
 
 ## Add a new antenna
 
@@ -226,10 +241,8 @@ Streamlit, the API and the PDF automatically. Then document it in
 
 ## Roadmap
 
-See **[ROADMAP.md](ROADMAP.md)**. Done: analytics engine, warning engine,
-patterns + S11 + optimizer, PDF/DXF/openEMS exports, tolerance sweep, live
-deploy with CI. Next: PIFA/IFA + mmWave bands, openEMS round-trip validation,
-ML correction layer.
+See [ROADMAP.md](ROADMAP.md) for the development plan and
+[GitHub Releases](https://github.com/Sthonem/AntennaLab/releases) for published changes.
 
 ## References
 
