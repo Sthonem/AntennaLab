@@ -10,7 +10,9 @@ available in English and Turkish.
 [![CI](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml/badge.svg)](https://github.com/Sthonem/AntennaLab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[**Browser demo**](https://antennalab.onrender.com/) · [**Desktop releases**](https://github.com/Sthonem/AntennaLab/releases)
+[**Calculator demo**](https://antennalab.onrender.com/#/app) ·
+[**Measurements demo**](https://antennalab.onrender.com/#/measurements) ·
+[**Desktop releases**](https://github.com/Sthonem/AntennaLab/releases)
 
 </div>
 
