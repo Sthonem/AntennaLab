@@ -1,162 +1,110 @@
-"""FastAPI layer — the *same* engine, exposed over HTTP.
+"""Compose the API modules and serve the built React frontend."""
 
-This file is deliberately tiny: it proves the architecture. The engine has zero
-web dependencies, so Streamlit and this API share one source of truth. A React
-frontend would consume exactly these two endpoints.
-
-Run:  uvicorn api.main:app --reload
-Docs: http://127.0.0.1:8000/docs
-"""
-from __future__ import annotations
-
-from dataclasses import asdict
+from os import environ
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Receive, Scope, Send
 
-from engine import all_antennas, get, SUBSTRATES, BANDS
-from report import build_pdf, params_from
-from export import export_dxf, export_openems
+from . import antennas, measurements
 
-app = FastAPI(title="AntennaLab API", version="0.1.0")
-app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_credentials=True,
-    allow_methods=["*"], allow_headers=["*"],
+_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+_MAX_JSON_BYTES = 32 * 1024
+_DEV_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+_DESKTOP_CONTENT_POLICY = (
+    "default-src 'self'; connect-src 'self'; font-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'none'"
 )
 
 
-@app.get("/antennas")
-def list_antennas():
-    """List antennas and their input schema (a React form can be built from this)."""
-    return [
-        {
-            "name": a.name,
-            "label": a.label,
-            "description": a.description,
-            "schema": [asdict(f) for f in a.input_schema()],
-        }
-        for a in all_antennas()
-    ]
+class _RequestBodyLimit:
+    """Bound buffered JSON by counting the chunks before decoding the body."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+
+        size = 0
+        content_type = Headers(scope=scope).get("content-type", "").split(";", 1)[0].strip().lower()
+        json_body = content_type == "application/json" or (
+            content_type.startswith("application/") and content_type.endswith("+json")
+        )
+
+        async def receive_bounded():
+            nonlocal size
+            message = await receive()
+            if message["type"] == "http.request":
+                size += len(message.get("body", b""))
+                if size > _MAX_JSON_BYTES:
+                    raise HTTPException(status_code=413, detail="Request body exceeds the 32 KiB limit.")
+                if size and not json_body:
+                    raise HTTPException(status_code=415, detail="Send a JSON request body with Content-Type: application/json.")
+            return message
+
+        await self.app(scope, receive_bounded, send)
 
 
-@app.get("/materials")
-def list_materials():
-    """Substrate library (εr, tanδ, recommended max frequency, standard heights)."""
-    return [asdict(s) for s in SUBSTRATES]
-
-
-@app.get("/bands")
-def list_bands():
-    """Frequency band presets (Wi-Fi, LoRa, GPS, cellular ...)."""
-    return [asdict(b) for b in BANDS]
-
-
-@app.post("/calculate/{name}")
-def calculate(name: str, inputs: dict):
-    """Run one antenna's analytical model. Frequency must be in Hz."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    res = calc.calculate(inputs)
-    return {
-        "results": [asdict(o) for o in res.outputs],
-        "warnings": [asdict(n) for n in res.warnings],
-        "geometry": res.geometry,
-        "disclaimer": ("Initial theoretical dimensions. Verify final performance "
-                       "with EM simulation or measurement."),
-    }
-
-
-@app.post("/report/{name}")
-def report(name: str, inputs: dict):
-    """Generate a one-page PDF design report for the given antenna + inputs."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    res = calc.calculate(inputs)
-    pdf = build_pdf(calc.label, params_from(calc, inputs), res, calc.formulas)
-    return Response(
-        content=pdf, media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{name}_report.pdf"'},
+def create_app(*, desktop: bool = False) -> FastAPI:
+    app = FastAPI(
+        title="AntennaLab API", version="0.1.0",
+        openapi_url=None if desktop else "/openapi.json",
     )
+    app.add_middleware(_RequestBodyLimit)
+
+    @app.exception_handler(RequestValidationError)
+    async def safe_validation_error(_request: Request, error: RequestValidationError):
+        # Echoing invalid API input can make the error response itself unencodable.
+        details = [{key: issue[key] for key in ("type", "loc", "msg")} for issue in error.errors()]
+        return JSONResponse(status_code=422, content={"detail": details})
+
+    @app.middleware("http")
+    async def response_policy(request: Request, call_next):
+        origin = request.headers.get("origin")
+        if desktop and request.method == "POST" and (
+            (origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}")
+            or request.headers.get("sec-fetch-site") == "cross-site"
+        ):
+            response = JSONResponse(status_code=403, content={"detail": "Use the desktop application's own origin."})
+        else:
+            response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if desktop:
+            response.headers["Content-Security-Policy"] = _DESKTOP_CONTENT_POLICY
+            response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        return response
+
+    if desktop:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
+    else:
+        # An optional, separately hosted browser frontend needs a specific origin.
+        configured_origins = environ.get("ANTENNALAB_CORS_ORIGINS", "").split(",")
+        web_origins = [origin.strip() for origin in configured_origins
+                       if origin.strip().startswith(("https://", "http://"))]
+        app.add_middleware(
+            CORSMiddleware, allow_origins=[*_DEV_ORIGINS, *web_origins],
+            allow_methods=["GET", "POST"], allow_headers=["Content-Type", "Accept-Language"],
+        )
+    app.include_router(antennas.router)
+    app.include_router(measurements.router)
+
+    # The root mount serves the built frontend after the API routes.
+    if _DIST.is_dir():
+        app.mount("/", StaticFiles(directory=_DIST, html=True), name="frontend")
+    return app
 
 
-@app.post("/pattern/{name}")
-def pattern(name: str, inputs: dict):
-    """2D radiation-pattern data (angles + dB levels) for a polar plot."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    p = calc.pattern(inputs)
-    if p is None:
-        raise HTTPException(status_code=404, detail="No radiation pattern for this antenna")
-    return p
-
-
-@app.post("/response/{name}")
-def response(name: str, inputs: dict):
-    """Frequency response (|S11| sweep, bandwidth, matched feed) for a polar/line plot."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    r = calc.response(inputs)
-    if r is None:
-        raise HTTPException(status_code=404, detail="No frequency response for this antenna")
-    return r
-
-
-@app.post("/sensitivity/{name}")
-def sensitivity(name: str, inputs: dict):
-    """Tolerance / sensitivity sweep (e.g. εr, h -> resonant frequency)."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    s = calc.sensitivity(inputs)
-    if s is None:
-        raise HTTPException(status_code=404, detail="No sensitivity model for this antenna")
-    return s
-
-
-@app.post("/export/{name}/dxf")
-def export_dxf_route(name: str, inputs: dict):
-    """DXF drawing of the antenna geometry (import into KiCad / CAD)."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    geo = calc.calculate(inputs).geometry
-    if not geo or "W" not in geo:
-        raise HTTPException(status_code=404, detail="No 2D geometry to export for this antenna")
-    return Response(
-        content=export_dxf(geo), media_type="application/dxf",
-        headers={"Content-Disposition": f'attachment; filename="{name}.dxf"'})
-
-
-@app.post("/export/{name}/openems")
-def export_openems_route(name: str, inputs: dict):
-    """A runnable openEMS (Python) FDTD script for the design."""
-    try:
-        calc = get(name)
-    except KeyError:
-        raise HTTPException(status_code=404, detail=f"Unknown antenna type: {name}")
-    geo = calc.calculate(inputs).geometry
-    if not geo or "W" not in geo:
-        raise HTTPException(status_code=404, detail="openEMS export currently supports the patch")
-    return Response(
-        content=export_openems(inputs, geo), media_type="text/x-python",
-        headers={"Content-Disposition": f'attachment; filename="{name}_openems.py"'})
-
-
-# --- Serve the built React frontend (single-service deploy) ------------------
-# Mounted last so the API routes above take precedence. In local dev the
-# frontend runs on the Vite dev server, so this directory may not exist.
-_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-if _DIST.is_dir():
-    app.mount("/", StaticFiles(directory=str(_DIST), html=True), name="frontend")
+app = create_app()

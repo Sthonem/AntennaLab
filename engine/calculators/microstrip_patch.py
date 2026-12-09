@@ -52,6 +52,35 @@ def _patch_efficiency(f: float, h: float, eps_eff: float,
     return q_loss / (q_loss + q_rad)
 
 
+def _s11_threshold_band(
+    freqs_ghz: list[float], s11_db: list[float], center: int, threshold_db: float,
+) -> dict[str, float] | None:
+    """Interpolate both edges of the contiguous band containing the resonance."""
+    if s11_db[center] > threshold_db:
+        return None
+
+    def crossing(direction: int) -> float | None:
+        stop = len(s11_db) if direction > 0 else -1
+        inside = center
+        for outside in range(center + direction, stop, direction):
+            if s11_db[outside] > threshold_db:
+                fraction = (threshold_db - s11_db[inside]) / (s11_db[outside] - s11_db[inside])
+                return freqs_ghz[inside] + fraction * (freqs_ghz[outside] - freqs_ghz[inside])
+            inside = outside
+        return None
+
+    low = crossing(-1)
+    high = crossing(1)
+    if low is None or high is None or high <= low:
+        return None
+
+    return {
+        "low_ghz": round(low, 7),
+        "high_ghz": round(high, 7),
+        "bandwidth_mhz": round((high - low) * 1000, 2),
+    }
+
+
 @register
 class MicrostripPatch(AntennaCalculator):
     name = "microstrip_patch"
@@ -138,7 +167,7 @@ class MicrostripPatch(AntennaCalculator):
         )
 
     def response(self, inputs: dict) -> dict:
-        """scipy-optimised inset match + a resonant |S11| return-loss sweep."""
+        """scipy-optimised inset match + a resonant S11 magnitude sweep in dB."""
         import numpy as np
         from scipy.optimize import minimize_scalar
 
@@ -171,10 +200,17 @@ class MicrostripPatch(AntennaCalculator):
         fs = np.linspace(f0 * (1 - 3 * fbw), f0 * (1 + 3 * fbw), 401)
         zin = r0 / (1 + 1j * q * (fs / f0 - f0 / fs))
         s11_db = 20 * np.log10(np.clip(np.abs((zin - z0) / (zin + z0)), 1e-4, None))
+        freqs_ghz = (fs / 1e9).round(5).tolist()
+        s11_db_samples = s11_db.round(2).tolist()
+        threshold_db = -10
 
         return {
-            "freqs_ghz": (fs / 1e9).round(5).tolist(),
-            "s11_db": s11_db.round(2).tolist(),
+            "freqs_ghz": freqs_ghz,
+            "s11_db": s11_db_samples,
+            "s11_threshold_db": threshold_db,
+            "s11_threshold_band": _s11_threshold_band(
+                freqs_ghz, s11_db_samples, len(freqs_ghz) // 2, threshold_db,
+            ),
             "f0_ghz": round(f0 / 1e9, 5),
             "matched_inset_mm": round(y0_opt * 1000, 3),
             "matched_resistance_ohm": round(r0, 1),

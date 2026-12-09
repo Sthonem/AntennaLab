@@ -1,0 +1,109 @@
+.design-readouts h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  font: 600 var(--t-h3) / var(--lh-snug) var(--font-display);
+  color: var(--fg-0);
+}
+
+.design-readouts h2 svg {
+  flex: none;
+  color: var(--signal);
+}
+
+.design-readouts-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.design-readouts-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-0);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+  overflow-wrap: anywhere;
+}
+
+.design-readouts-tile dt {
+  color: var(--fg-1);
+  font-size: var(--t-sm);
+  line-height: var(--lh-snug);
+}
+
+.design-readouts-tile dd {
+  margin: 0;
+  color: var(--fg-0);
+  font: 600 clamp(14px, 2vw, 20px) / var(--lh-snug) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.design-readouts-tile:first-child dd { color: var(--signal); }
+
+.design-readouts-summary + .design-readouts-details { margin-top: var(--sp-3); }
+
+.design-readouts-details summary {
+  width: fit-content;
+  padding: var(--sp-1) 0;
+  cursor: pointer;
+  color: var(--fg-1);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.design-readouts-details summary:hover { color: var(--fg-0); }
+
+.design-readouts-details summary:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+.design-readouts-table {
+  width: 100%;
+  margin-top: var(--sp-2);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--t-sm);
+  line-height: var(--lh-snug);
+}
+
+.design-readouts-table th,
+.design-readouts-table td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line-0);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.design-readouts-table thead th {
+  color: var(--fg-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.design-readouts-table tbody th {
+  color: var(--fg-1);
+  font-weight: 500;
+}
+
+.design-readouts-table tr > :last-child {
+  width: 35%;
+  padding-left: var(--sp-2);
+  text-align: right;
+}
+
+.design-readouts-table td {
+  color: var(--fg-0);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.design-readouts-table tbody tr:last-child > * { border-bottom: 0; }
