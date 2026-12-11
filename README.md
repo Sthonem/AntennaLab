@@ -16,6 +16,8 @@ available in English and Turkish.
 
 </div>
 
+New to the project? Start with the [AI README and architecture guide in Turkish](AI_README.md).
+
 ## Download the desktop preview
 
 | Platform | Download | Open after extraction |
