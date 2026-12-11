@@ -66,7 +66,24 @@ def build_launcher(folder, staging, dotnet):
     shutil.copytree(out, folder, dirs_exist_ok=True)
 
 
-def build_bundle(folder, staging, cache, uv, dotnet):
+def build_solver(binary):
+    if binary is None:
+        if os.name != "nt":
+            raise ValueError("Supply a Windows x64 solver with --solver-binary when building on another platform.")
+        target = "x86_64-pc-windows-msvc"
+        run("cargo", "build", "--manifest-path", "solver/Cargo.toml", "--target-dir", "solver/target",
+            "--target", target, "--release", "--offline", "--locked")
+        binary = ROOT / "solver" / "target" / target / "release" / "antennalab-fdtd.exe"
+    with binary.open("rb") as executable:
+        header = executable.read(64)
+        if len(header) == 64 and header[:2] == b"MZ":
+            executable.seek(int.from_bytes(header[60:64], "little"))
+            if executable.read(6) == b"PE\x00\x00\x64\x86":
+                return binary
+    raise ValueError(f"The solver is not a Windows x64 executable: {binary}")
+
+
+def build_bundle(folder, staging, cache, uv, dotnet, solver):
     python_zip = archive(cache / PYTHON[0].rsplit("/", 1)[-1], PYTHON)
     webview_cab = archive(cache / "webview2-x64.cab", WEBVIEW)
 
@@ -89,6 +106,8 @@ def build_bundle(folder, staging, cache, uv, dotnet):
         shutil.copytree(ROOT / relative, app / relative, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     (app / "desktop").mkdir()
     shutil.copy2(ROOT / "desktop" / "antennalab.py", app / "desktop")
+    (app / "solver").mkdir()
+    shutil.copy2(solver, app / "solver" / "antennalab-fdtd.exe")
     for relative in ("report.py", "export.py", "LICENSE"):
         shutil.copy2(ROOT / relative, app)
 
@@ -107,7 +126,7 @@ def build_bundle(folder, staging, cache, uv, dotnet):
     (folder / "START HERE.txt").write_text(
         "AntennaLab for Windows 11 x64\n\n"
         "Extract the whole AntennaLab folder to a local drive and open AntennaLab.exe.\n"
-        "Calculations, Touchstone files, measurement projects and file exports work offline.\n"
+        "Calculations, Touchstone files, measurement projects, file exports and the FDTD example work offline.\n"
         "If the WebView2 window cannot open, AntennaLab opens in your browser. Keep its status window open to continue.\n"
         "Choose TR or EN in the header to change the interface language.\n"
         "Reference links open in your system browser.\n\n"
@@ -122,9 +141,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--uv", default="uv")
     parser.add_argument("--dotnet", default="dotnet")
+    parser.add_argument("--solver-binary", type=Path, help="use an already built Windows x64 FDTD executable")
     parser.add_argument("--cache", type=Path, default=ROOT / "build" / "windows-downloads")
     parser.add_argument("--output", type=Path, default=ROOT / "dist" / "desktop" / "AntennaLab-Windows-x64.zip")
     options = parser.parse_args()
+    solver = build_solver(options.solver_binary)
     cache, output = options.cache.resolve(), options.output.resolve()
     cache.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -136,7 +157,7 @@ def main():
     with TemporaryDirectory(prefix="antennalab-windows-") as temporary:
         staging = Path(temporary)
         folder = staging / "AntennaLab"
-        build_bundle(folder, staging, cache, options.uv, options.dotnet)
+        build_bundle(folder, staging, cache, options.uv, options.dotnet, solver)
         with TemporaryDirectory(dir=output.parent) as destination:
             partial = Path(destination) / output.name
             with ZipFile(partial, "w", compression=ZIP_DEFLATED, compresslevel=1) as package:

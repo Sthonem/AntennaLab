@@ -81,7 +81,7 @@ internal sealed class LocalBackend : IDisposable
         {
             if (process != null && !process.HasExited)
             {
-                process.Kill();
+                process.Kill(entireProcessTree: true);
                 process.WaitForExit(5000);
             }
         }

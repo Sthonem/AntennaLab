@@ -8,6 +8,7 @@ const TITLES = { en: 'AntennaLab — RF antenna design assistant', tr: 'AntennaL
 const sharedTurkish = {
   Calculator: 'Hesaplayıcı',
   Measurements: 'Ölçümler',
+  Simulations: 'Simülasyonlar',
   'Opening {workspace}…': '{workspace} açılıyor…',
   Language: 'Dil',
   'Theme and accent': 'Tema ve vurgu rengi',

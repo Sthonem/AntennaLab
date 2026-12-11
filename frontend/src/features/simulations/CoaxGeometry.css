@@ -1,0 +1,216 @@
+.coax-geometry {
+  --coax-core: #d8925b;
+  --coax-shield: #98acae;
+  --coax-air: #b9ccd5;
+}
+
+[data-theme='light'] .coax-geometry {
+  --coax-core: #ab6136;
+  --coax-shield: #617981;
+  --coax-air: #7699a9;
+}
+
+.coax-geometry-figure { margin: 0; }
+
+.coax-geometry-stage {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background-color: var(--bg-scope);
+  background-image: radial-gradient(var(--grid-strong) 1px, transparent 1px);
+  background-position: center;
+  background-size: 20px 20px;
+}
+
+.coax-geometry-stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 28vw, 255px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.coax-geometry-stage canvas:active { cursor: grabbing; }
+
+.coax-geometry-stage canvas:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -3px;
+  border-radius: var(--r-md);
+}
+
+.coax-geometry-span,
+.coax-geometry-help {
+  position: absolute;
+  inset-inline: var(--sp-3);
+  margin: 0;
+  pointer-events: none;
+  color: var(--fg-1);
+  font-size: var(--t-xs);
+  line-height: 1.45;
+}
+
+.coax-geometry-span {
+  inset-block-start: var(--sp-3);
+  font-family: var(--font-mono);
+}
+
+.coax-geometry-help { inset-block-end: var(--sp-3); }
+
+.coax-geometry-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  margin: var(--sp-3) 0 var(--sp-2);
+  padding: 0;
+  list-style: none;
+  color: var(--fg-1);
+  font-size: var(--t-xs);
+  line-height: 1.5;
+}
+
+.coax-geometry-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.coax-geometry-legend li::before {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--coax-legend-marker);
+  content: '';
+}
+
+.coax-legend-port1 { --coax-legend-marker: var(--trace); }
+.coax-legend-port2 { --coax-legend-marker: var(--plot-4); }
+.coax-legend-core { --coax-legend-marker: var(--coax-core); }
+.coax-legend-shield { --coax-legend-marker: var(--coax-shield); }
+.coax-legend-air { --coax-legend-marker: var(--coax-air); }
+.coax-geometry-legend .coax-legend-air::before {
+  border: 1px dashed var(--coax-legend-marker);
+  background: transparent;
+}
+
+.coax-geometry-domain {
+  margin: 0;
+  color: var(--fg-1);
+  font-size: var(--t-sm);
+}
+
+.coax-field {
+  margin-block-start: var(--sp-4);
+  padding-block-start: var(--sp-4);
+  border-block-start: 1px solid var(--line-1);
+}
+
+.coax-field-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.coax-field-header h3 { margin: 0; font-size: var(--t-h3); }
+
+.coax-field-header p,
+.coax-field-note {
+  margin: var(--sp-1) 0 0;
+  color: var(--fg-1);
+  font-size: var(--t-sm);
+}
+
+.coax-field-time,
+.coax-field-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--fg-1);
+  font-size: var(--t-xs);
+}
+
+.coax-field-time output {
+  min-width: 8ch;
+  color: var(--fg-0);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.coax-field-comparison { margin-block-start: var(--sp-3); }
+.coax-field-comparison .simulation-metrics { margin-block-end: 0; }
+
+.coax-field-controls {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-block: var(--sp-3);
+}
+
+.coax-field-controls input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--signal);
+}
+
+.coax-field-controls .coax-field-step {
+  min-width: 34px;
+  padding-inline: var(--sp-1);
+  justify-content: center;
+}
+
+.coax-field-plot {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  column-gap: var(--sp-2);
+  row-gap: var(--sp-1);
+  color: var(--fg-1);
+  font-size: var(--t-xs);
+}
+
+.coax-field-radius {
+  align-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.coax-field-y,
+.coax-field-x {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+}
+
+.coax-field-y { flex-direction: column; align-items: flex-end; }
+.coax-field-x,
+.coax-field-axis { grid-column: 3; }
+.coax-field-axis { text-align: center; }
+
+.coax-field-heatmap {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: clamp(84px, 16vw, 125px);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-sm);
+  image-rendering: pixelated;
+}
+
+.coax-field-scale {
+  max-width: 280px;
+  margin: var(--sp-2) 0 0 auto;
+  font-family: var(--font-mono);
+}
+
+.coax-field-scale div {
+  flex: 1;
+  min-width: 24px;
+  height: 9px;
+  border: 1px solid var(--line-1);
+  border-radius: 4px;
+}

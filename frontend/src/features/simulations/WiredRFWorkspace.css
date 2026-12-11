@@ -1,0 +1,22 @@
+.wired-stack { display: grid; min-width: 0; gap: var(--sp-4); }
+.wired-fields { display: grid; gap: var(--sp-3); margin-top: var(--sp-4); }
+.wired-fields .al-field, .wired-fields .simulation-actions { margin: 0; }
+.wired-fields .simulation-actions { padding-top: var(--sp-2); }
+.wired-fields .al-field > span:first-child { color: var(--fg-1); font-size: var(--t-sm); }
+
+.wired-schematic {
+  margin: var(--sp-3) 0;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  background: var(--bg-scope);
+}
+
+.wired-schematic svg { width: 100%; height: auto; max-height: 190px; display: block; }
+.wired-schematic :is(path, circle, rect) { stroke: var(--fg-1); stroke-width: 1.5; fill: var(--bg-scope); }
+.wired-schematic path { fill: none; }
+.wired-schematic text { fill: var(--fg-0); font: 13px var(--font-mono); }
+.wired-schematic .wired-coax-symbol { stroke: var(--signal); fill: color-mix(in srgb, var(--signal) 10%, var(--bg-scope)); }
+.wired-schematic .wired-node { fill: var(--fg-1); }
+.wired-response .trace-2 { color: var(--warn); stroke-dasharray: 2 4; }
+.wired-response .trace-3 { color: var(--plot-4); stroke-dasharray: 2 4; }
+.wired-response .measurement-swatch:is(.trace-2, .trace-3) { border-top-style: dotted; }

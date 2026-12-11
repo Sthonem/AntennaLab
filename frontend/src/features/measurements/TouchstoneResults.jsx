@@ -53,7 +53,7 @@ function plotPath({ frequencyHz, trace }, mode, x, y) {
   return commands.join(' ')
 }
 
-export const TouchstonePlot = memo(function TouchstonePlot({ series, mode, parameter, rangeHz }) {
+export const TouchstonePlot = memo(function TouchstonePlot({ series, mode, parameter, rangeHz, axisLabel, plotLabel }) {
   const { locale } = useLanguage()
   const t = useTranslator(measurementsTr)
   const [lowHz, highHz] = rangeHz ?? [
@@ -68,11 +68,11 @@ export const TouchstonePlot = memo(function TouchstonePlot({ series, mode, param
   const { left, right, top, bottom } = PLOT
   const x = (value) => left + position(value, lowHz, highHz) * (right - left)
   const y = (value) => bottom - position(value, lowY, highY) * (bottom - top)
-  const axis = mode === 'db' ? 'dB' : '°'
+  const axis = axisLabel ?? (mode === 'db' ? 'dB' : '°')
 
   return (
     <figure className="measurement-figure touchstone-figure">
-      <svg viewBox="0 0 760 300" role="img" aria-label={t(mode === 'db'
+      <svg viewBox="0 0 760 300" role="img" aria-label={plotLabel ?? t(mode === 'db'
         ? '{parameter} magnitude versus frequency'
         : '{parameter} phase versus frequency', { parameter })}>
         <rect className="measurement-plot-bg" x={left} y={top} width={right - left} height={bottom - top} />

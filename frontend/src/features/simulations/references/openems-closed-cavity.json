@@ -1,0 +1,24 @@
+{
+  "model_id": "closed-cavity-te101-v1",
+  "engine_version": "0.37.0.post1.dev1+g305df56aa",
+  "dimensions_mm": [
+    120,
+    80,
+    160
+  ],
+  "expected_frequency_hz": 1561419052.0833335,
+  "meshes": {
+    "8mm": {
+      "frequency_hz": 1559727039.4029493,
+      "signal_fit_relative_rms": 1.982389868974628e-06,
+      "positive_crossings": 29,
+      "time_step_s": 1.0674051046340866e-11
+    },
+    "4mm": {
+      "frequency_hz": 1560996307.7673893,
+      "signal_fit_relative_rms": 8.288253194521773e-07,
+      "positive_crossings": 29,
+      "time_step_s": 5.337025523170433e-12
+    }
+  }
+}

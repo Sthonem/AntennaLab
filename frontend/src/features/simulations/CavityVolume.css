@@ -1,0 +1,63 @@
+.cavity-volume-controls, .cavity-volume-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-block: var(--sp-3);
+}
+
+.cavity-slice-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--fg-1);
+  font-size: var(--t-sm);
+}
+
+.cavity-slice-position input { width: clamp(64px, 14vw, 120px); accent-color: var(--signal); }
+.cavity-slice-position output, .cavity-volume-caption { font: var(--t-xs) var(--font-mono); color: var(--fg-1); }
+
+.cavity-volume-stage {
+  background: radial-gradient(var(--grid-strong) 1px, transparent 1px) center / 20px 20px var(--bg-scope);
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.cavity-volume-stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(240px, 36vw, 365px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.cavity-volume-stage canvas:active { cursor: grabbing; }
+
+.cavity-volume-stage canvas:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -3px;
+  border-radius: var(--r-md);
+}
+
+.cavity-volume-help { margin: 0; color: var(--fg-1); font-size: var(--t-sm); }
+
+.cavity-color-scale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.cavity-color-scale i {
+  width: clamp(48px, 12vw, 155px);
+  height: 8px;
+  border: 1px solid var(--line-1);
+  border-radius: 99px;
+  background: linear-gradient(to right, #2d235a, #36558b, #228f88, #6ac262, #fbdc4e);
+}
+
+.cavity-study-stack { display: grid; min-width: 0; gap: var(--sp-4); }
+.cavity-study-result table { margin-top: 0; }
+.cavity-study-result .simulation-figure { margin-top: var(--sp-4); }

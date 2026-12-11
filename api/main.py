@@ -1,5 +1,6 @@
 """Compose the API modules and serve the built React frontend."""
 
+from contextlib import asynccontextmanager
 from os import environ
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import antennas, measurements
+from . import antennas, measurements, simulations
 
 _DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 _MAX_JSON_BYTES = 32 * 1024
@@ -57,9 +58,20 @@ class _RequestBodyLimit:
 
 
 def create_app(*, desktop: bool = False) -> FastAPI:
+    simulation = simulations.SimulationSession() if desktop else None
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            yield
+        finally:
+            if simulation is not None:
+                simulation.close()
+
     app = FastAPI(
         title="AntennaLab API", version="0.1.0",
         openapi_url=None if desktop else "/openapi.json",
+        lifespan=lifespan,
     )
     app.add_middleware(_RequestBodyLimit)
 
@@ -100,6 +112,8 @@ def create_app(*, desktop: bool = False) -> FastAPI:
         )
     app.include_router(antennas.router)
     app.include_router(measurements.router)
+    if simulation is not None:
+        app.include_router(simulations.create_router(simulation))
 
     # The root mount serves the built frontend after the API routes.
     if _DIST.is_dir():

@@ -15,6 +15,7 @@ trap 'rm -rf "$staging"' EXIT
 
 npm --prefix frontend ci
 VITE_API_URL= npm --prefix frontend run build
+cargo build --manifest-path solver/Cargo.toml --target-dir solver/target --release --offline --locked
 PYINSTALLER_CONFIG_DIR="$PWD/build/desktop/cache" "$python" -m PyInstaller \
     --noconfirm --workpath build/desktop --distpath "$staging" desktop/AntennaLab.spec
 

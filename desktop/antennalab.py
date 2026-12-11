@@ -86,7 +86,9 @@ def main():
         with local_server() as url:
             if options.serve:
                 if options.ready_file:
-                    options.ready_file.write_text(url + "\n", encoding="utf-8")
+                    pending = options.ready_file.with_name(options.ready_file.name + ".tmp")
+                    pending.write_text(url + "\n", encoding="utf-8")
+                    pending.replace(options.ready_file)
                 else:
                     print(url, flush=True)
                 while True:

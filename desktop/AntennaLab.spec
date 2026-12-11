@@ -24,9 +24,11 @@ def package_licenses():
 analysis = Analysis(
     [str(root / "desktop" / "antennalab.py")],
     pathex=[str(root)],
+    binaries=[(str(root / "solver" / "target" / "release" / "antennalab-fdtd"), "solver")],
     datas=[
         (str(root / "frontend" / "dist"), "frontend/dist"),
         (str(root / "engine" / "*.json"), "engine"),
+        (str(root / "solver" / "benchmarks" / "coax" / "*.py"), "solver/benchmarks/coax"),
         (str(root / "LICENSE"), "."),
         *package_licenses(),
     ],
@@ -45,7 +47,7 @@ executable = EXE(
 distribution = COLLECT(executable, analysis.binaries, analysis.datas, upx=False, name="AntennaLab")
 app = BUNDLE(
     distribution, name="AntennaLab.app", icon=str(root / "desktop" / "AppIcon.icns"),
-    bundle_identifier="com.sthonem.antennalab", version="0.2.0",
+    bundle_identifier="com.sthonem.antennalab", version="0.16.0",
     info_plist={
         "CFBundleDisplayName": "AntennaLab",
         "NSHighResolutionCapable": True,

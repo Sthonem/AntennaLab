@@ -1,0 +1,16 @@
+.cavity-free-outline, .cavity-free-cursor { stroke: var(--signal); fill: none; stroke-width: 1.5; }
+.cavity-free-cursor { stroke-dasharray: 2.5 2; }
+.cavity-free-volume { cursor: grab; touch-action: none; border-radius: var(--r-sm); }
+.cavity-free-volume:active { cursor: grabbing; }
+.cavity-free-volume:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+
+.cavity-free-floor, .cavity-free-edge, .cavity-free-top { stroke: var(--signal); stroke-width: 1.45; }
+.cavity-free-floor { fill: var(--signal); fill-opacity: 0.08; stroke-opacity: 0.65; stroke-dasharray: 4 4; }
+.cavity-free-top { fill: var(--signal); fill-opacity: 0.24; }
+.cavity-free-edge { stroke-opacity: 0.75; }
+
+.cavity-free-note { margin: var(--sp-3) 0; color: var(--fg-1); font-size: var(--t-sm); }
+.cavity-l-example-action { margin-top: var(--sp-3); }
+.cavity-free-empty { min-height: clamp(150px, 22vw, 290px); display: grid; place-items: center; text-align: center; }
+.cavity-free-rotate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.cavity-workbench-views .cavity-free-rotate p { margin: 0; }
